@@ -6,6 +6,8 @@
   <title>FaturaJá - Gestão e Venda Rápida</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Biblioteca para converter HTML em Imagem -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     .modal-animate {
       animation: popUp 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -24,14 +26,9 @@
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    /* Estilos exclusivos para impressão da Fatura */
     @media print {
-      body * {
-        visibility: hidden;
-      }
-      #fatura-print-area, #fatura-print-area * {
-        visibility: visible;
-      }
+      body * { visibility: hidden; }
+      #fatura-print-area, #fatura-print-area * { visibility: visible; }
       #fatura-print-area {
         position: absolute;
         left: 0;
@@ -41,15 +38,13 @@
         background: white;
         color: black;
       }
-      .no-print {
-        display: none !important;
-      }
+      .no-print { display: none !important; }
     }
   </style>
 </head>
 <body class="bg-gray-100 text-gray-800 flex justify-center min-h-screen">
 
-  <!-- TOAST FLUTUANTE DE NOTIFICAÇÃO -->
+  <!-- TOAST FLUTUANTE -->
   <div id="toast-custom" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-semibold max-w-[90%] transition-all border backdrop-blur-md toast-animate no-print">
     <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
     <span id="toast-text">Notificação</span>
@@ -71,22 +66,16 @@
     <!-- Conteúdo Principal -->
     <main class="p-4 flex-1 flex flex-col gap-4">
       
-      <!-- TAB 1: VENDA RÁPIDA (CARRINHO & POS) -->
+      <!-- TAB 1: VENDA RÁPIDA -->
       <section id="tab-venda" class="tab-content active space-y-4">
-        
-        <!-- Seleção e Busca de Produtos -->
         <div class="bg-white border border-gray-200 rounded-2xl p-3 shadow-sm space-y-2">
           <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
             <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
             <input type="text" id="pos-search" oninput="renderPOSProducts()" placeholder="Buscar produto..." class="w-full bg-transparent text-xs focus:outline-none">
           </div>
-          
-          <div id="pos-product-chips" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <!-- Chips de Produtos dinâmicos -->
-          </div>
+          <div id="pos-product-chips" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none"></div>
         </div>
 
-        <!-- Itens no Carrinho -->
         <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
           <div class="flex justify-between items-center border-b pb-2">
             <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
@@ -96,34 +85,26 @@
             <button onclick="clearCart()" class="text-[11px] text-red-500 hover:text-red-700 font-semibold">Limpar</button>
           </div>
 
-          <div id="cart-items-container" class="space-y-2 max-h-48 overflow-y-auto">
-            <!-- Itens do carrinho aparecem aqui -->
-          </div>
+          <div id="cart-items-container" class="space-y-2 max-h-48 overflow-y-auto"></div>
 
-          <!-- Formas de Pagamento -->
           <div class="pt-2 border-t border-gray-100">
             <label class="block text-xs font-semibold text-gray-700 mb-2">Forma de Pagamento</label>
             <div class="grid grid-cols-4 gap-1.5">
               <button id="pay-Dinheiro" onclick="setPayment('Dinheiro')" class="pay-btn active border rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-semibold bg-teal-700 text-white border-teal-700 transition">
-                <i data-lucide="banknote" class="w-4 h-4"></i>
-                <span>Dinheiro</span>
+                <i data-lucide="banknote" class="w-4 h-4"></i><span>Dinheiro</span>
               </button>
               <button id="pay-MPesa" onclick="setPayment('M-Pesa')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
-                <i data-lucide="smartphone" class="w-4 h-4"></i>
-                <span>M-Pesa</span>
+                <i data-lucide="smartphone" class="w-4 h-4"></i><span>M-Pesa</span>
               </button>
               <button id="pay-eMola" onclick="setPayment('e-Mola')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
-                <i data-lucide="send" class="w-4 h-4"></i>
-                <span>e-Mola</span>
+                <i data-lucide="send" class="w-4 h-4"></i><span>e-Mola</span>
               </button>
               <button id="pay-Fiado" onclick="setPayment('Fiado')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
-                <i data-lucide="book-open" class="w-4 h-4"></i>
-                <span>Fiado</span>
+                <i data-lucide="book-open" class="w-4 h-4"></i><span>Fiado</span>
               </button>
             </div>
           </div>
 
-          <!-- Dados do Cliente -->
           <div class="grid grid-cols-2 gap-3 pt-2">
             <div>
               <label class="block text-[11px] font-semibold text-gray-700 mb-1">Cliente *</label>
@@ -145,8 +126,7 @@
       <!-- TAB 2: PRODUTOS -->
       <section id="tab-produtos" class="tab-content space-y-3">
         <button onclick="openNewProductModal()" class="w-full bg-teal-50 text-teal-700 font-bold py-3 rounded-2xl border-2 border-dashed border-teal-600 flex items-center justify-center gap-2 text-sm hover:bg-teal-100 transition">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          <span>Novo Produto Express</span>
+          <i data-lucide="plus-circle" class="w-4 h-4"></i><span>Novo Produto Express</span>
         </button>
         <div id="products-list-container" class="space-y-2"></div>
       </section>
@@ -169,7 +149,6 @@
           <button id="subtab-btn-clientes" onclick="switchSubtab('clientes')" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition">Clientes / Fiados</button>
         </div>
 
-        <!-- Busca no Histórico -->
         <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
           <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
           <input type="text" id="history-search" oninput="renderHistory()" placeholder="Filtrar por cliente ou fatura..." class="w-full bg-transparent text-xs focus:outline-none">
@@ -187,22 +166,17 @@
             <label class="block text-xs font-semibold text-gray-700 mb-1">Nome do Negócio</label>
             <input type="text" id="cfg-name" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
           </div>
-
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">NUIT / Registo Fiscal</label>
             <input type="text" id="cfg-nuit" placeholder="Ex: 123456789" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
           </div>
-
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Logótipo</label>
             <div class="flex items-center gap-3">
               <img id="cfg-logo-preview" src="" class="w-12 h-12 rounded-full object-cover border">
-              <button onclick="triggerPhotoUpload('logo')" class="bg-teal-50 text-teal-700 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-teal-100 transition">
-                Alterar Imagem
-              </button>
+              <button onclick="triggerPhotoUpload('logo')" class="bg-teal-50 text-teal-700 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-teal-100 transition">Alterar Imagem</button>
             </div>
           </div>
-
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Moeda</label>
@@ -213,28 +187,21 @@
               <input type="text" id="cfg-mobile" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
             </div>
           </div>
-
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Mensagem Base (WhatsApp)</label>
             <textarea id="cfg-msg" rows="3" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 focus:outline-none focus:border-teal-600"></textarea>
           </div>
-
-          <button onclick="saveSettings()" class="w-full bg-teal-700 text-white font-bold py-3 rounded-xl text-sm shadow hover:bg-teal-800 transition">
-            Guardar Definições
-          </button>
+          <button onclick="saveSettings()" class="w-full bg-teal-700 text-white font-bold py-3 rounded-xl text-sm shadow hover:bg-teal-800 transition">Guardar Definições</button>
         </div>
 
-        <!-- Seção de Cópia de Segurança e Relatórios -->
         <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
           <h3 class="text-xs font-bold text-teal-800 uppercase tracking-wider border-b pb-1">Cópia de Segurança & Relatórios</h3>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="exportSalesCSV()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold p-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-green-600"></i>
-              Exportar CSV
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-green-600"></i>Exportar CSV
             </button>
             <button onclick="exportBackup()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold p-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
-              <i data-lucide="download" class="w-4 h-4 text-teal-600"></i>
-              Baixar Backup
+              <i data-lucide="download" class="w-4 h-4 text-teal-600"></i>Baixar Backup
             </button>
           </div>
           <div>
@@ -249,20 +216,16 @@
     <!-- Navegação Inferior -->
     <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 flex justify-around items-center py-2 z-10 no-print">
       <button onclick="switchTab('venda', 'Venda rápida', this)" class="nav-btn active flex flex-col items-center text-teal-700 font-bold text-xs">
-        <i data-lucide="shopping-cart" class="w-5 h-5 mb-0.5"></i>
-        <span>Venda</span>
+        <i data-lucide="shopping-cart" class="w-5 h-5 mb-0.5"></i><span>Venda</span>
       </button>
       <button onclick="switchTab('produtos', 'Gestão de Produtos', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
-        <i data-lucide="package" class="w-5 h-5 mb-0.5"></i>
-        <span>Produtos</span>
+        <i data-lucide="package" class="w-5 h-5 mb-0.5"></i><span>Produtos</span>
       </button>
       <button onclick="switchTab('historico', 'Histórico & Fiados', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
-        <i data-lucide="history" class="w-5 h-5 mb-0.5"></i>
-        <span>Histórico</span>
+        <i data-lucide="history" class="w-5 h-5 mb-0.5"></i><span>Histórico</span>
       </button>
       <button onclick="switchTab('ajustes', 'Configurações', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
-        <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i>
-        <span>Ajustes</span>
+        <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i><span>Ajustes</span>
       </button>
     </nav>
 
@@ -278,24 +241,19 @@
 
         <div class="space-y-2">
           <button onclick="viewCurrentInvoice()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-sm">
-            <i data-lucide="file-text" class="w-4 h-4"></i>
-            Ver e Imprimir Fatura
+            <i data-lucide="file-text" class="w-4 h-4"></i>Ver Recibo / Fatura
           </button>
           
           <div class="grid grid-cols-2 gap-2">
             <button onclick="enviarReciboWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1 transition">
-              <i data-lucide="send" class="w-3.5 h-3.5"></i>
-              WhatsApp
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>WhatsApp
             </button>
             <button onclick="compartilharNativo()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1 transition">
-              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-              Partilhar
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>Partilhar
             </button>
           </div>
 
-          <button onclick="resetarVenda()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition">
-            Nova Venda
-          </button>
+          <button onclick="resetarVenda()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition">Nova Venda</button>
         </div>
       </div>
     </div>
@@ -305,14 +263,13 @@
       <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center border-b pb-2">
           <h3 class="font-bold text-sm text-gray-800 flex items-center gap-2">
-            <i data-lucide="file-text" class="w-4 h-4 text-teal-700"></i>
-            Fatura / Recibo
+            <i data-lucide="file-text" class="w-4 h-4 text-teal-700"></i>Fatura / Recibo
           </h3>
           <button onclick="closeModal('modal-fatura')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
         </div>
 
-        <!-- Área de Impressão da Fatura -->
-        <div id="fatura-print-area" class="text-xs text-gray-800 space-y-3 p-2 bg-white rounded-xl border border-gray-100">
+        <!-- Área de Impressão e Conversão para Imagem -->
+        <div id="fatura-print-area" class="text-xs text-gray-800 space-y-3 p-3 bg-white rounded-xl border border-gray-100">
           <div class="flex justify-between items-start border-b border-gray-200 pb-3">
             <div>
               <h2 class="font-bold text-base text-teal-800" id="inv-biz-name">R&S Services</h2>
@@ -362,10 +319,12 @@
           </div>
         </div>
 
-        <div class="flex gap-2 pt-2 no-print">
-          <button onclick="printInvoice()" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition">
-            <i data-lucide="printer" class="w-4 h-4"></i>
-            Imprimir / Guardar PDF
+        <div class="grid grid-cols-2 gap-2 pt-2 no-print">
+          <button onclick="downloadReciboImagem()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
+            <i data-lucide="image" class="w-4 h-4"></i>Salvar Imagem (PNG)
+          </button>
+          <button onclick="printInvoice()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>Imprimir / PDF
           </button>
         </div>
       </div>
@@ -394,16 +353,13 @@
         </div>
         <div>
           <button onclick="triggerPhotoUpload('product')" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
-            <i data-lucide="camera" class="w-4 h-4"></i>
-            Adicionar Imagem
+            <i data-lucide="camera" class="w-4 h-4"></i>Adicionar Imagem
           </button>
           <div id="product-photo-preview" class="mt-2 text-center hidden">
             <img id="p-photo-img" src="" class="h-20 rounded-xl mx-auto object-cover border">
           </div>
         </div>
-        <button onclick="saveNewProduct()" class="w-full bg-teal-700 text-white font-bold py-3.5 rounded-xl text-sm shadow hover:bg-teal-800 transition">
-          Guardar Produto
-        </button>
+        <button onclick="saveNewProduct()" class="w-full bg-teal-700 text-white font-bold py-3.5 rounded-xl text-sm shadow hover:bg-teal-800 transition">Guardar Produto</button>
       </div>
     </div>
 
@@ -411,33 +367,22 @@
     <div id="modal-picker" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
       <div class="modal-animate bg-white w-full max-w-xs rounded-3xl p-5 text-center space-y-4">
         <h3 class="font-bold text-sm text-gray-800">Capturar / Selecionar Imagem</h3>
-        
         <video id="camera-stream" autoplay playsinline muted class="w-full h-48 bg-black rounded-2xl object-cover hidden"></video>
         <canvas id="camera-canvas" class="hidden"></canvas>
-
         <div id="camera-controls" class="hidden">
-          <button onclick="takeSnapshot()" class="w-full bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs">
-            📸 Tirar Foto Agora
-          </button>
+          <button onclick="takeSnapshot()" class="w-full bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs">📸 Tirar Foto Agora</button>
         </div>
-
         <div id="picker-options" class="grid grid-cols-1 gap-2">
           <button onclick="startLiveCamera()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
-            <i data-lucide="video" class="w-5 h-5"></i>
-            <span>Câmera no Navegador</span>
+            <i data-lucide="video" class="w-5 h-5"></i><span>Câmera no Navegador</span>
           </button>
-
           <button onclick="openNativeCamera()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
-            <i data-lucide="camera" class="w-5 h-5"></i>
-            <span>Câmera Nativa do Aparelho</span>
+            <i data-lucide="camera" class="w-5 h-5"></i><span>Câmera Nativa do Aparelho</span>
           </button>
-
           <button onclick="openGallery()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
-            <i data-lucide="image" class="w-5 h-5"></i>
-            <span>Abrir Galeria</span>
+            <i data-lucide="image" class="w-5 h-5"></i><span>Abrir Galeria</span>
           </button>
         </div>
-        
         <button onclick="closeCameraModal()" class="w-full bg-gray-100 text-gray-600 font-semibold py-2 rounded-xl text-xs">Cancelar</button>
       </div>
     </div>
@@ -451,12 +396,8 @@
         <h3 class="text-base font-bold text-gray-900">Eliminar Produto?</h3>
         <p class="text-xs text-gray-500">Esta ação é irreversível. Tens a certeza de que desejas eliminar este item?</p>
         <div class="grid grid-cols-2 gap-2 pt-2">
-          <button onclick="closeModal('modal-confirm-delete')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition">
-            Cancelar
-          </button>
-          <button onclick="confirmDeleteProduct()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs transition">
-            Sim, Eliminar
-          </button>
+          <button onclick="closeModal('modal-confirm-delete')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition">Cancelar</button>
+          <button onclick="confirmDeleteProduct()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs transition">Sim, Eliminar</button>
         </div>
       </div>
     </div>
@@ -476,7 +417,7 @@
     };
 
     let products = JSON.parse(localStorage.getItem('fj_products')) || [
-      { id: 1, name: 'Unhas Express', price: 128.00, stock: 0, img: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=300' },
+      { id: 1, name: 'Unhas Express', price: 128.00, stock: 5, img: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=300' },
       { id: 2, name: 'Sapatos', price: 2400.00, stock: 15, img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300' }
     ];
 
@@ -492,14 +433,12 @@
     let productToDeleteId = null;
     let toastTimeout = null;
 
-    /* FUNÇÃO DE TOAST PERSONALIZADO */
     function showToast(message, isWarning = false) {
       const toast = document.getElementById('toast-custom');
       const toastText = document.getElementById('toast-text');
       const toastIcon = document.getElementById('toast-icon');
 
       toastText.innerHTML = message;
-
       if (isWarning) {
         toast.className = "fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-teal-950/90 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold max-w-[90%] border border-amber-500/40 backdrop-blur-md toast-animate no-print";
         toastIcon.setAttribute('data-lucide', 'alert-triangle');
@@ -509,14 +448,11 @@
         toastIcon.setAttribute('data-lucide', 'check-circle-2');
         toastIcon.className = "w-4 h-4 text-teal-300 shrink-0";
       }
-
       lucide.createIcons();
       toast.classList.remove('hidden');
 
       if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 3000);
+      toastTimeout = setTimeout(() => toast.classList.add('hidden'), 3000);
     }
 
     function switchTab(tabId, title, btn) {
@@ -529,7 +465,6 @@
       document.getElementById('tab-' + tabId).classList.add('active');
       btn.classList.remove('text-gray-400', 'font-medium');
       btn.classList.add('text-teal-700', 'font-bold');
-      
       document.getElementById('header-title').innerText = title;
       render();
     }
@@ -543,7 +478,6 @@
       document.getElementById('subtab-clientes-content').classList.toggle('hidden', isVendas);
     }
 
-    /* CARRINHO DE COMPRAS COM VERIFICAÇÃO DE STOCK */
     function addToCart(productId) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
@@ -689,13 +623,10 @@
 
       cart.forEach(cartItem => {
         const prod = products.find(p => p.id === cartItem.id);
-        if (prod) {
-          prod.stock = Math.max(0, prod.stock - cartItem.qty);
-        }
+        if (prod) prod.stock = Math.max(0, prod.stock - cartItem.qty);
       });
 
       sales.unshift(lastCompletedSale);
-
       localStorage.setItem('fj_sales', JSON.stringify(sales));
       localStorage.setItem('fj_products', JSON.stringify(products));
 
@@ -713,7 +644,6 @@
       clearCart();
     }
 
-    /* FATURA & PARTILHA */
     function viewCurrentInvoice() {
       if (lastCompletedSale) {
         populateInvoiceModal(lastCompletedSale);
@@ -758,18 +688,31 @@
       window.print();
     }
 
+    /* FUNÇÃO PARA SALVAR O RECIBO COMO IMAGEM PNG */
+    function downloadReciboImagem() {
+      const element = document.getElementById('fatura-print-area');
+      showToast('A gerar imagem do recibo...');
+      
+      html2canvas(element, { scale: 2, useCORS: true }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `Recibo_${document.getElementById('inv-number').innerText}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Recibo guardado como imagem!');
+      }).catch(err => {
+        showToast('Erro ao gerar imagem.', true);
+      });
+    }
+
     function enviarReciboWhatsApp() {
       if (!lastCompletedSale) return;
       const phoneInput = lastCompletedSale.phone || '';
       const clientName = lastCompletedSale.client || 'Estimado(a) cliente';
       
       let phone = phoneInput.replace(/[^0-9]/g, '');
-      if (phone.length === 9 && !phone.startsWith('258')) {
-        phone = '258' + phone;
-      }
+      if (phone.length === 9 && !phone.startsWith('258')) phone = '258' + phone;
 
       let msgBody = settings.msg.replace('[Nome]', clientName);
-
       const itemsText = (lastCompletedSale.items || [])
         .map(i => `• *${i.name}* (x${i.qty}) - ${(i.price * i.qty).toFixed(2)} ${settings.currency}`)
         .join('\n');
@@ -799,16 +742,13 @@
       if (navigator.share) {
         try {
           await navigator.share({ title: `Fatura ${lastCompletedSale.invoiceNum}`, text });
-        } catch (e) {
-          console.log('Partilha cancelada');
-        }
+        } catch (e) {}
       } else {
         navigator.clipboard.writeText(text);
         showToast('Texto da fatura copiado!');
       }
     }
 
-    /* GESTÃO E EDIÇÃO DE PRODUTOS */
     function openNewProductModal() {
       editingProductId = null;
       currentTempPhoto = '';
@@ -837,7 +777,6 @@
       } else {
         document.getElementById('product-photo-preview').classList.add('hidden');
       }
-
       document.getElementById('modal-product').classList.remove('hidden');
     }
 
@@ -877,11 +816,9 @@
 
     function confirmDeleteProduct() {
       if (!productToDeleteId) return;
-
       products = products.filter(p => p.id !== productToDeleteId);
       cart = cart.filter(c => c.id !== productToDeleteId);
       localStorage.setItem('fj_products', JSON.stringify(products));
-      
       closeModal('modal-confirm-delete');
       productToDeleteId = null;
       showToast('Produto eliminado!');
@@ -895,7 +832,6 @@
       render();
     }
 
-    /* EXPORTAÇÃO E BACKUP */
     function exportSalesCSV() {
       if (sales.length === 0) return showToast('Sem registo de vendas para exportar.', true);
       let csv = 'Fatura,Data,Cliente,Contacto,Forma_Pagamento,Total_MT,Estado\n';
@@ -940,7 +876,6 @@
       reader.readAsText(file);
     }
 
-    /* GESTÃO DE CÂMARA */
     function triggerPhotoUpload(target) {
       photoUploadTarget = target;
       document.getElementById('modal-picker').classList.remove('hidden');
@@ -954,7 +889,6 @@
         showToast("O acesso à câmara requer HTTPS. Use 'Câmera Nativa'.", true);
         return;
       }
-
       try {
         videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
         const video = document.getElementById('camera-stream');
@@ -1044,8 +978,7 @@
           </div>
           <div class="flex items-center gap-2">
             <button onclick="viewSaleInvoice(${s.id})" class="bg-gray-100 hover:bg-gray-200 text-teal-800 p-2 rounded-lg text-xs flex items-center gap-1 font-semibold">
-              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-              Fatura
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>Fatura
             </button>
             <strong class="text-xs text-teal-700">${s.total.toFixed(2)} ${settings.currency}</strong>
           </div>
@@ -1057,11 +990,9 @@
 
     function render() {
       document.getElementById('header-subtitle').innerText = settings.name;
-
       renderPOSProducts();
       renderCart();
 
-      // Produtos
       document.getElementById('products-list-container').innerHTML = products.map((p) => `
         <div class="bg-white border border-gray-200 rounded-2xl p-3 flex justify-between items-center shadow-sm">
           <div class="flex items-center gap-3">
@@ -1073,24 +1004,18 @@
             </div>
           </div>
           <div class="flex items-center gap-1">
-            <button onclick="editProduct(${p.id})" class="text-teal-600 hover:text-teal-800 p-2">
-              <i data-lucide="edit-3" class="w-4 h-4"></i>
-            </button>
-            <button onclick="deleteProduct(${p.id})" class="text-red-500 hover:text-red-700 p-2">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
+            <button onclick="editProduct(${p.id})" class="text-teal-600 hover:text-teal-800 p-2"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+            <button onclick="deleteProduct(${p.id})" class="text-red-500 hover:text-red-700 p-2"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
           </div>
         </div>
       `).join('');
 
-      // Métricas e Histórico
       const totalFiado = sales.filter(s => s.payment === 'Fiado' && !s.settled).reduce((acc, s) => acc + s.total, 0);
       document.getElementById('stat-count').innerText = sales.length;
       document.getElementById('stat-fiado').innerText = `${totalFiado.toFixed(2)} ${settings.currency}`;
 
       renderHistory();
 
-      // Clientes / Fiados
       const clientMap = {};
       sales.forEach(s => {
         if (!clientMap[s.client]) clientMap[s.client] = { phone: s.phone, debt: 0 };
@@ -1108,15 +1033,12 @@
               </span>
             </div>
             ${debt > 0 ? `
-              <button onclick="liquidarDivida('${c}')" class="bg-teal-50 text-teal-700 font-semibold px-3 py-1.5 rounded-xl text-xs hover:bg-teal-100 transition">
-                Liquidar
-              </button>
+              <button onclick="liquidarDivida('${c}')" class="bg-teal-50 text-teal-700 font-semibold px-3 py-1.5 rounded-xl text-xs hover:bg-teal-100 transition">Liquidar</button>
             ` : ''}
           </div>
         `;
       }).join('');
 
-      // Configurações
       document.getElementById('cfg-name').value = settings.name;
       document.getElementById('cfg-nuit').value = settings.nuit || '';
       document.getElementById('cfg-currency').value = settings.currency;
