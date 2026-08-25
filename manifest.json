@@ -1,0 +1,17 @@
+{
+  "name": "FaturaJá Express",
+  "short_name": "FaturaJá",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f766e",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192/0f766e/ffffff?text=FJ",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
+
+
