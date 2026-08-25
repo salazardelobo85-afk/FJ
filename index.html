@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FaturaJá - Gestão e Venda Rápida</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .modal-animate {
+      animation: popUp 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popUp {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .toast-animate {
+      animation: slideUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes slideUp {
+      from { transform: translate(-50%, 20px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Estilos exclusivos para impressão da Fatura */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #fatura-print-area, #fatura-print-area * {
+        visibility: visible;
+      }
+      #fatura-print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+        background: white;
+        color: black;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex justify-center min-h-screen">
+
+  <!-- TOAST FLUTUANTE DE NOTIFICAÇÃO -->
+  <div id="toast-custom" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-semibold max-w-[90%] transition-all border backdrop-blur-md toast-animate no-print">
+    <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+    <span id="toast-text">Notificação</span>
+  </div>
+
+  <div class="w-full max-w-md bg-white flex flex-col min-h-screen shadow-lg relative pb-20 no-print">
+    <!-- Header -->
+    <header class="bg-teal-700 text-white p-4 flex justify-between items-center sticky top-0 z-20 shadow-sm">
+      <div>
+        <h1 class="text-xl font-bold" id="header-title">Venda rápida</h1>
+        <p class="text-xs text-teal-200" id="header-subtitle">R&S Services</p>
+      </div>
+      <div class="flex items-center gap-1.5 bg-teal-800/60 px-3 py-1 rounded-full text-xs text-teal-100">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin"></i>
+        <span>Sincronizado</span>
+      </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="p-4 flex-1 flex flex-col gap-4">
+      
+      <!-- TAB 1: VENDA RÁPIDA (CARRINHO & POS) -->
+      <section id="tab-venda" class="tab-content active space-y-4">
+        
+        <!-- Seleção e Busca de Produtos -->
+        <div class="bg-white border border-gray-200 rounded-2xl p-3 shadow-sm space-y-2">
+          <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+            <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
+            <input type="text" id="pos-search" oninput="renderPOSProducts()" placeholder="Buscar produto..." class="w-full bg-transparent text-xs focus:outline-none">
+          </div>
+          
+          <div id="pos-product-chips" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+            <!-- Chips de Produtos dinâmicos -->
+          </div>
+        </div>
+
+        <!-- Itens no Carrinho -->
+        <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
+          <div class="flex justify-between items-center border-b pb-2">
+            <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+              <i data-lucide="shopping-bag" class="w-4 h-4 text-teal-700"></i>
+              Carrinho de Compras
+            </span>
+            <button onclick="clearCart()" class="text-[11px] text-red-500 hover:text-red-700 font-semibold">Limpar</button>
+          </div>
+
+          <div id="cart-items-container" class="space-y-2 max-h-48 overflow-y-auto">
+            <!-- Itens do carrinho aparecem aqui -->
+          </div>
+
+          <!-- Formas de Pagamento -->
+          <div class="pt-2 border-t border-gray-100">
+            <label class="block text-xs font-semibold text-gray-700 mb-2">Forma de Pagamento</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button id="pay-Dinheiro" onclick="setPayment('Dinheiro')" class="pay-btn active border rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-semibold bg-teal-700 text-white border-teal-700 transition">
+                <i data-lucide="banknote" class="w-4 h-4"></i>
+                <span>Dinheiro</span>
+              </button>
+              <button id="pay-MPesa" onclick="setPayment('M-Pesa')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                <span>M-Pesa</span>
+              </button>
+              <button id="pay-eMola" onclick="setPayment('e-Mola')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>e-Mola</span>
+              </button>
+              <button id="pay-Fiado" onclick="setPayment('Fiado')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+                <span>Fiado</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dados do Cliente -->
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-700 mb-1">Cliente *</label>
+              <input type="text" id="pos-client" placeholder="Nome do Cliente" class="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-700 mb-1">WhatsApp</label>
+              <input type="tel" id="pos-phone" placeholder="84... / 87..." class="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50">
+            </div>
+          </div>
+        </div>
+
+        <button onclick="finalizeSale()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-3.5 rounded-full text-base shadow-md active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <span>Finalizar venda</span>
+          <span id="pos-btn-total" class="bg-teal-800 px-3 py-0.5 rounded-full text-xs font-extrabold">0.00 MT</span>
+        </button>
+      </section>
+
+      <!-- TAB 2: PRODUTOS -->
+      <section id="tab-produtos" class="tab-content space-y-3">
+        <button onclick="openNewProductModal()" class="w-full bg-teal-50 text-teal-700 font-bold py-3 rounded-2xl border-2 border-dashed border-teal-600 flex items-center justify-center gap-2 text-sm hover:bg-teal-100 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Novo Produto Express</span>
+        </button>
+        <div id="products-list-container" class="space-y-2"></div>
+      </section>
+
+      <!-- TAB 3: HISTÓRICO -->
+      <section id="tab-historico" class="tab-content space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3">
+            <span class="text-xs text-gray-500 font-medium">Vendas Registadas</span>
+            <h3 class="text-xl font-bold text-gray-900 mt-1" id="stat-count">0</h3>
+          </div>
+          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3">
+            <span class="text-xs text-gray-500 font-medium">Fiado em Aberto</span>
+            <h3 class="text-xl font-bold text-red-600 mt-1" id="stat-fiado">0.00 MT</h3>
+          </div>
+        </div>
+
+        <div class="flex bg-gray-100 p-1 rounded-xl">
+          <button id="subtab-btn-vendas" onclick="switchSubtab('vendas')" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-gray-800 shadow-sm transition">Vendas</button>
+          <button id="subtab-btn-clientes" onclick="switchSubtab('clientes')" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition">Clientes / Fiados</button>
+        </div>
+
+        <!-- Busca no Histórico -->
+        <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+          <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
+          <input type="text" id="history-search" oninput="renderHistory()" placeholder="Filtrar por cliente ou fatura..." class="w-full bg-transparent text-xs focus:outline-none">
+        </div>
+
+        <div id="subtab-vendas-content" class="space-y-2"></div>
+        <div id="subtab-clientes-content" class="space-y-2 hidden"></div>
+      </section>
+
+      <!-- TAB 4: AJUSTES -->
+      <section id="tab-ajustes" class="tab-content space-y-4">
+        <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
+          <h3 class="text-xs font-bold text-teal-800 uppercase tracking-wider border-b pb-1">Perfil da Empresa</h3>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Nome do Negócio</label>
+            <input type="text" id="cfg-name" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">NUIT / Registo Fiscal</label>
+            <input type="text" id="cfg-nuit" placeholder="Ex: 123456789" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Logótipo</label>
+            <div class="flex items-center gap-3">
+              <img id="cfg-logo-preview" src="" class="w-12 h-12 rounded-full object-cover border">
+              <button onclick="triggerPhotoUpload('logo')" class="bg-teal-50 text-teal-700 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-teal-100 transition">
+                Alterar Imagem
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Moeda</label>
+              <input type="text" id="cfg-currency" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Contacto Principal</label>
+              <input type="text" id="cfg-mobile" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Mensagem Base (WhatsApp)</label>
+            <textarea id="cfg-msg" rows="3" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 focus:outline-none focus:border-teal-600"></textarea>
+          </div>
+
+          <button onclick="saveSettings()" class="w-full bg-teal-700 text-white font-bold py-3 rounded-xl text-sm shadow hover:bg-teal-800 transition">
+            Guardar Definições
+          </button>
+        </div>
+
+        <!-- Seção de Cópia de Segurança e Relatórios -->
+        <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
+          <h3 class="text-xs font-bold text-teal-800 uppercase tracking-wider border-b pb-1">Cópia de Segurança & Relatórios</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportSalesCSV()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold p-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-green-600"></i>
+              Exportar CSV
+            </button>
+            <button onclick="exportBackup()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold p-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4 text-teal-600"></i>
+              Baixar Backup
+            </button>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Restaurar Cópia de Segurança (JSON)</label>
+            <input type="file" accept=".json" onchange="importBackup(event)" class="w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Navegação Inferior -->
+    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 flex justify-around items-center py-2 z-10 no-print">
+      <button onclick="switchTab('venda', 'Venda rápida', this)" class="nav-btn active flex flex-col items-center text-teal-700 font-bold text-xs">
+        <i data-lucide="shopping-cart" class="w-5 h-5 mb-0.5"></i>
+        <span>Venda</span>
+      </button>
+      <button onclick="switchTab('produtos', 'Gestão de Produtos', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
+        <i data-lucide="package" class="w-5 h-5 mb-0.5"></i>
+        <span>Produtos</span>
+      </button>
+      <button onclick="switchTab('historico', 'Histórico & Fiados', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
+        <i data-lucide="history" class="w-5 h-5 mb-0.5"></i>
+        <span>Histórico</span>
+      </button>
+      <button onclick="switchTab('ajustes', 'Configurações', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
+        <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+
+    <!-- MODAL 1: Confirmação de Venda -->
+    <div id="successModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
+      <div class="modal-animate bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl">
+        <div class="w-14 h-14 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="check" class="w-8 h-8 stroke-[3]"></i>
+        </div>
+        <h3 class="text-lg font-bold text-gray-900">Venda Concluída!</h3>
+        <span class="block text-2xl font-extrabold text-teal-700 my-1" id="modalAmount">0.00 MT</span>
+        <p class="text-xs text-gray-500 mb-4" id="modalClientDetails">Transação registrada com sucesso.</p>
+
+        <div class="space-y-2">
+          <button onclick="viewCurrentInvoice()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-sm">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            Ver e Imprimir Fatura
+          </button>
+          
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="enviarReciboWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1 transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              WhatsApp
+            </button>
+            <button onclick="compartilharNativo()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1 transition">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+              Partilhar
+            </button>
+          </div>
+
+          <button onclick="resetarVenda()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition">
+            Nova Venda
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2: Visualização de Fatura -->
+    <div id="modal-fatura" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 z-50 overflow-y-auto">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center border-b pb-2">
+          <h3 class="font-bold text-sm text-gray-800 flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-teal-700"></i>
+            Fatura / Recibo
+          </h3>
+          <button onclick="closeModal('modal-fatura')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
+        </div>
+
+        <!-- Área de Impressão da Fatura -->
+        <div id="fatura-print-area" class="text-xs text-gray-800 space-y-3 p-2 bg-white rounded-xl border border-gray-100">
+          <div class="flex justify-between items-start border-b border-gray-200 pb-3">
+            <div>
+              <h2 class="font-bold text-base text-teal-800" id="inv-biz-name">R&S Services</h2>
+              <p class="text-[10px] text-gray-500" id="inv-biz-nuit">NUIT: 123456789</p>
+              <p class="text-[10px] text-gray-500" id="inv-biz-phone">Contacto: +258 876788530</p>
+            </div>
+            <img id="inv-biz-logo" src="" class="w-10 h-10 object-cover rounded-lg border">
+          </div>
+
+          <div class="flex justify-between text-[11px] bg-gray-50 p-2 rounded-lg">
+            <div>
+              <p class="font-semibold text-gray-700">Fatura Nº: <span id="inv-number" class="text-gray-900 font-bold">#FT-001</span></p>
+              <p class="text-gray-500">Data: <span id="inv-date">16/08/2026</span></p>
+            </div>
+            <div class="text-right">
+              <p class="font-semibold text-gray-700">Cliente:</p>
+              <p id="inv-client-name" class="font-bold text-gray-900">Cliente Geral</p>
+            </div>
+          </div>
+
+          <table class="w-full text-left border-collapse my-2">
+            <thead>
+              <tr class="border-b border-gray-300 text-[10px] text-gray-500 uppercase">
+                <th class="py-1">Item</th>
+                <th class="py-1 text-center">Qtd</th>
+                <th class="py-1 text-right">Preço</th>
+                <th class="py-1 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody id="inv-items-body" class="divide-y divide-gray-100 text-[11px]"></tbody>
+          </table>
+
+          <div class="border-t border-gray-200 pt-2 space-y-1">
+            <div class="flex justify-between text-xs font-bold text-gray-900">
+              <span>Total Pago:</span>
+              <span id="inv-total-amount" class="text-teal-700">0.00 MT</span>
+            </div>
+            <div class="flex justify-between text-[10px] text-gray-500">
+              <span>Forma de Pagamento:</span>
+              <span id="inv-payment-method" class="font-medium text-gray-700">Dinheiro</span>
+            </div>
+          </div>
+
+          <div class="text-center pt-3 border-t border-dashed border-gray-200 text-[10px] text-gray-400">
+            <p>Obrigado pela preferência!</p>
+            <p>Processado por FaturaJá Express</p>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2 no-print">
+          <button onclick="printInvoice()" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            Imprimir / Guardar PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 3: Cadastrar / Editar Produto -->
+    <div id="modal-product" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end justify-center z-50 no-print">
+      <div class="modal-animate bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+        <div class="flex justify-between items-center mb-1">
+          <h3 class="font-bold text-base text-gray-900" id="modal-product-title">Cadastrar Novo Produto</h3>
+          <button onclick="closeModal('modal-product')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">Nome do Produto</label>
+          <input type="text" id="p-name" class="w-full p-3 border border-gray-200 rounded-xl text-sm bg-gray-50">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Preço Unitário</label>
+            <input type="number" id="p-price" class="w-full p-3 border border-gray-200 rounded-xl text-sm bg-gray-50">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Stock Inicial</label>
+            <input type="number" id="p-stock" value="0" class="w-full p-3 border border-gray-200 rounded-xl text-sm bg-gray-50">
+          </div>
+        </div>
+        <div>
+          <button onclick="triggerPhotoUpload('product')" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            Adicionar Imagem
+          </button>
+          <div id="product-photo-preview" class="mt-2 text-center hidden">
+            <img id="p-photo-img" src="" class="h-20 rounded-xl mx-auto object-cover border">
+          </div>
+        </div>
+        <button onclick="saveNewProduct()" class="w-full bg-teal-700 text-white font-bold py-3.5 rounded-xl text-sm shadow hover:bg-teal-800 transition">
+          Guardar Produto
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL 4: Seletor de Foto -->
+    <div id="modal-picker" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
+      <div class="modal-animate bg-white w-full max-w-xs rounded-3xl p-5 text-center space-y-4">
+        <h3 class="font-bold text-sm text-gray-800">Capturar / Selecionar Imagem</h3>
+        
+        <video id="camera-stream" autoplay playsinline muted class="w-full h-48 bg-black rounded-2xl object-cover hidden"></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+
+        <div id="camera-controls" class="hidden">
+          <button onclick="takeSnapshot()" class="w-full bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs">
+            📸 Tirar Foto Agora
+          </button>
+        </div>
+
+        <div id="picker-options" class="grid grid-cols-1 gap-2">
+          <button onclick="startLiveCamera()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
+            <i data-lucide="video" class="w-5 h-5"></i>
+            <span>Câmera no Navegador</span>
+          </button>
+
+          <button onclick="openNativeCamera()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
+            <i data-lucide="camera" class="w-5 h-5"></i>
+            <span>Câmera Nativa do Aparelho</span>
+          </button>
+
+          <button onclick="openGallery()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
+            <i data-lucide="image" class="w-5 h-5"></i>
+            <span>Abrir Galeria</span>
+          </button>
+        </div>
+        
+        <button onclick="closeCameraModal()" class="w-full bg-gray-100 text-gray-600 font-semibold py-2 rounded-xl text-xs">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- MODAL 5: Confirmação de Eliminar Produto -->
+    <div id="modal-confirm-delete" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
+      <div class="modal-animate bg-white w-full max-w-xs rounded-3xl p-5 text-center shadow-2xl space-y-3">
+        <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+          <i data-lucide="trash-2" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-900">Eliminar Produto?</h3>
+        <p class="text-xs text-gray-500">Esta ação é irreversível. Tens a certeza de que desejas eliminar este item?</p>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="closeModal('modal-confirm-delete')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition">
+            Cancelar
+          </button>
+          <button onclick="confirmDeleteProduct()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs transition">
+            Sim, Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="input-gallery" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+    <input type="file" id="input-camera" accept="image/*" capture="environment" class="hidden" onchange="handleFileSelect(event)">
+  </div>
+
+  <script>
+    let settings = JSON.parse(localStorage.getItem('fj_settings')) || {
+      name: 'R&S Services',
+      nuit: '123456789',
+      logo: 'https://via.placeholder.com/48/00A885/FFFFFF?text=R%26S',
+      currency: 'MT',
+      mobile: '876788530',
+      msg: 'Olá, [Nome], agradecemos pela sua preferência na compra no R&S Services!'
+    };
+
+    let products = JSON.parse(localStorage.getItem('fj_products')) || [
+      { id: 1, name: 'Unhas Express', price: 128.00, stock: 0, img: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=300' },
+      { id: 2, name: 'Sapatos', price: 2400.00, stock: 15, img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300' }
+    ];
+
+    let sales = JSON.parse(localStorage.getItem('fj_sales')) || [];
+    let cart = [];
+
+    let selectedPayment = 'Dinheiro';
+    let photoUploadTarget = null;
+    let currentTempPhoto = '';
+    let videoStream = null;
+    let lastCompletedSale = null;
+    let editingProductId = null;
+    let productToDeleteId = null;
+    let toastTimeout = null;
+
+    /* FUNÇÃO DE TOAST PERSONALIZADO */
+    function showToast(message, isWarning = false) {
+      const toast = document.getElementById('toast-custom');
+      const toastText = document.getElementById('toast-text');
+      const toastIcon = document.getElementById('toast-icon');
+
+      toastText.innerHTML = message;
+
+      if (isWarning) {
+        toast.className = "fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-teal-950/90 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold max-w-[90%] border border-amber-500/40 backdrop-blur-md toast-animate no-print";
+        toastIcon.setAttribute('data-lucide', 'alert-triangle');
+        toastIcon.className = "w-4 h-4 text-amber-400 shrink-0";
+      } else {
+        toast.className = "fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-teal-900/90 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold max-w-[90%] border border-teal-700/60 backdrop-blur-md toast-animate no-print";
+        toastIcon.setAttribute('data-lucide', 'check-circle-2');
+        toastIcon.className = "w-4 h-4 text-teal-300 shrink-0";
+      }
+
+      lucide.createIcons();
+      toast.classList.remove('hidden');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3000);
+    }
+
+    function switchTab(tabId, title, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => {
+        el.classList.remove('text-teal-700', 'font-bold');
+        el.classList.add('text-gray-400', 'font-medium');
+      });
+
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.remove('text-gray-400', 'font-medium');
+      btn.classList.add('text-teal-700', 'font-bold');
+      
+      document.getElementById('header-title').innerText = title;
+      render();
+    }
+
+    function switchSubtab(type) {
+      const isVendas = type === 'vendas';
+      document.getElementById('subtab-btn-vendas').className = isVendas ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-gray-800 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition';
+      document.getElementById('subtab-btn-clientes').className = !isVendas ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-gray-800 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition';
+      
+      document.getElementById('subtab-vendas-content').classList.toggle('hidden', !isVendas);
+      document.getElementById('subtab-clientes-content').classList.toggle('hidden', isVendas);
+    }
+
+    /* CARRINHO DE COMPRAS COM VERIFICAÇÃO DE STOCK */
+    function addToCart(productId) {
+      const prod = products.find(p => p.id === productId);
+      if (!prod) return;
+
+      const itemInCart = cart.find(item => item.id === productId);
+      if (itemInCart) {
+        if (itemInCart.qty < prod.stock) {
+          itemInCart.qty++;
+        } else {
+          showToast(`Stock máximo atingido para <strong>${prod.name}</strong>!`, true);
+        }
+      } else {
+        if (prod.stock > 0) {
+          cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1, img: prod.img });
+        } else {
+          showToast(`O produto <strong>${prod.name}</strong> está sem stock!`, true);
+        }
+      }
+      renderCart();
+    }
+
+    function updateCartQty(productId, delta) {
+      const item = cart.find(i => i.id === productId);
+      if (!item) return;
+
+      const prod = products.find(p => p.id === productId);
+      item.qty += delta;
+
+      if (item.qty <= 0) {
+        cart = cart.filter(i => i.id !== productId);
+      } else if (prod && item.qty > prod.stock) {
+        item.qty = prod.stock;
+        showToast(`Limite de stock atingido para <strong>${prod.name}</strong>!`, true);
+      }
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function renderPOSProducts() {
+      const query = (document.getElementById('pos-search').value || '').toLowerCase();
+      const filtered = products.filter(p => p.name.toLowerCase().includes(query));
+
+      const container = document.getElementById('pos-product-chips');
+      if (filtered.length === 0) {
+        container.innerHTML = `<span class="text-xs text-gray-400 py-1">Nenhum produto encontrado.</span>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => `
+        <button onclick="addToCart(${p.id})" class="flex items-center gap-2 bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-xl px-3 py-1.5 flex-shrink-0 transition relative">
+          <img src="${p.img || 'https://via.placeholder.com/40'}" class="w-6 h-6 rounded-lg object-cover">
+          <div class="text-left">
+            <p class="text-xs font-bold text-gray-800 leading-tight">${p.name}</p>
+            <p class="text-[10px] text-teal-700 font-semibold">${p.price.toFixed(2)} ${settings.currency} ${p.stock <= 3 ? '<span class="text-red-500 font-normal">(Stock: ' + p.stock + ')</span>' : ''}</p>
+          </div>
+          <i data-lucide="plus" class="w-3.5 h-3.5 text-teal-700 ml-1"></i>
+        </button>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 text-gray-400">
+            <i data-lucide="shopping-cart" class="w-8 h-8 mx-auto mb-1 opacity-40"></i>
+            <p class="text-xs">O carrinho está vazio.</p>
+            <p class="text-[10px]">Clique nos produtos acima para adicionar.</p>
+          </div>
+        `;
+        document.getElementById('pos-btn-total').innerText = `0.00 ${settings.currency}`;
+        lucide.createIcons();
+        return;
+      }
+
+      let total = 0;
+      container.innerHTML = cart.map(item => {
+        const itemTotal = item.price * item.qty;
+        total += itemTotal;
+        return `
+          <div class="flex items-center justify-between bg-gray-50 p-2 rounded-xl border border-gray-100">
+            <div class="flex items-center gap-2">
+              <img src="${item.img}" class="w-9 h-9 rounded-lg object-cover">
+              <div>
+                <p class="text-xs font-bold text-gray-900">${item.name}</p>
+                <p class="text-[10px] text-gray-500">${item.price.toFixed(2)} ${settings.currency} x ${item.qty}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-teal-700 mr-1">${itemTotal.toFixed(2)}</span>
+              <div class="flex items-center gap-1 bg-white border rounded-lg p-0.5">
+                <button onclick="updateCartQty(${item.id}, -1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 hover:bg-gray-100 rounded">-</button>
+                <span class="text-xs font-bold w-4 text-center">${item.qty}</span>
+                <button onclick="updateCartQty(${item.id}, 1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 hover:bg-gray-100 rounded">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('pos-btn-total').innerText = `${total.toFixed(2)} ${settings.currency}`;
+      lucide.createIcons();
+    }
+
+    function setPayment(method) {
+      selectedPayment = method;
+      document.querySelectorAll('.pay-btn').forEach(btn => {
+        btn.className = 'pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition';
+      });
+      const activeBtn = document.getElementById('pay-' + method.replace(/[^a-zA-Z0-9]/g, ''));
+      if (activeBtn) {
+        activeBtn.className = 'pay-btn active border rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-semibold bg-teal-700 text-white border-teal-700 transition';
+      }
+    }
+
+    function finalizeSale() {
+      if (cart.length === 0) return showToast('Adicione pelo menos um produto ao carrinho!', true);
+
+      const client = document.getElementById('pos-client').value.trim() || 'Cliente Geral';
+      const phone = document.getElementById('pos-phone').value.trim();
+      
+      const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      const invoiceNum = 'FT-' + String(sales.length + 1).padStart(4, '0');
+
+      lastCompletedSale = {
+        id: Date.now(),
+        invoiceNum,
+        items: [...cart],
+        client,
+        phone,
+        payment: selectedPayment,
+        total,
+        date: new Date().toLocaleDateString('pt-PT') + ' ' + new Date().toLocaleTimeString('pt-PT', {hour: '2-digit', minute:'2-digit'}),
+        settled: selectedPayment !== 'Fiado'
+      };
+
+      cart.forEach(cartItem => {
+        const prod = products.find(p => p.id === cartItem.id);
+        if (prod) {
+          prod.stock = Math.max(0, prod.stock - cartItem.qty);
+        }
+      });
+
+      sales.unshift(lastCompletedSale);
+
+      localStorage.setItem('fj_sales', JSON.stringify(sales));
+      localStorage.setItem('fj_products', JSON.stringify(products));
+
+      document.getElementById('modalAmount').innerText = `${total.toFixed(2)} ${settings.currency}`;
+      document.getElementById('modalClientDetails').innerText = `Cliente: ${client} (${selectedPayment})`;
+      document.getElementById('successModal').classList.remove('hidden');
+
+      render();
+    }
+
+    function resetarVenda() {
+      document.getElementById('successModal').classList.add('hidden');
+      document.getElementById('pos-client').value = '';
+      document.getElementById('pos-phone').value = '';
+      clearCart();
+    }
+
+    /* FATURA & PARTILHA */
+    function viewCurrentInvoice() {
+      if (lastCompletedSale) {
+        populateInvoiceModal(lastCompletedSale);
+        document.getElementById('modal-fatura').classList.remove('hidden');
+      }
+    }
+
+    function viewSaleInvoice(saleId) {
+      const sale = sales.find(s => s.id === saleId);
+      if (sale) {
+        populateInvoiceModal(sale);
+        document.getElementById('modal-fatura').classList.remove('hidden');
+      }
+    }
+
+    function populateInvoiceModal(sale) {
+      document.getElementById('inv-biz-name').innerText = settings.name;
+      document.getElementById('inv-biz-nuit').innerText = 'NUIT: ' + (settings.nuit || 'N/A');
+      document.getElementById('inv-biz-phone').innerText = 'Contacto: ' + settings.mobile;
+      document.getElementById('inv-biz-logo').src = settings.logo;
+
+      document.getElementById('inv-number').innerText = sale.invoiceNum || '#FT-000';
+      document.getElementById('inv-date').innerText = sale.date;
+      document.getElementById('inv-client-name').innerText = sale.client;
+
+      const itemsList = sale.items || [{ name: sale.product || 'Item', qty: sale.qty || 1, price: sale.unitPrice || sale.total, total: sale.total }];
+
+      document.getElementById('inv-items-body').innerHTML = itemsList.map(item => `
+        <tr>
+          <td class="py-1 font-medium">${item.name}</td>
+          <td class="py-1 text-center">${item.qty}</td>
+          <td class="py-1 text-right">${item.price.toFixed(2)}</td>
+          <td class="py-1 text-right font-bold">${(item.price * item.qty).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('inv-total-amount').innerText = `${sale.total.toFixed(2)} ${settings.currency}`;
+      document.getElementById('inv-payment-method').innerText = sale.payment;
+    }
+
+    function printInvoice() {
+      window.print();
+    }
+
+    function enviarReciboWhatsApp() {
+      if (!lastCompletedSale) return;
+      const phoneInput = lastCompletedSale.phone || '';
+      const clientName = lastCompletedSale.client || 'Estimado(a) cliente';
+      
+      let phone = phoneInput.replace(/[^0-9]/g, '');
+      if (phone.length === 9 && !phone.startsWith('258')) {
+        phone = '258' + phone;
+      }
+
+      let msgBody = settings.msg.replace('[Nome]', clientName);
+
+      const itemsText = (lastCompletedSale.items || [])
+        .map(i => `• *${i.name}* (x${i.qty}) - ${(i.price * i.qty).toFixed(2)} ${settings.currency}`)
+        .join('\n');
+
+      const message = encodeURIComponent(
+        `🧾 *${settings.name} - Recibo/Fatura*\n` +
+        `Fatura Nº: *${lastCompletedSale.invoiceNum}*\n\n` +
+        `${msgBody}\n\n` +
+        `📦 *Itens Comprados:*\n${itemsText}\n\n` +
+        `💳 *Pagamento:* ${lastCompletedSale.payment}\n` +
+        `💰 *Total:* ${lastCompletedSale.total.toFixed(2)} ${settings.currency}\n\n` +
+        `Obrigado pela preferência!`
+      );
+
+      window.open(phone ? `https://wa.me/${phone}?text=${message}` : `https://wa.me/?text=${message}`, '_blank');
+      resetarVenda();
+    }
+
+    async function compartilharNativo() {
+      if (!lastCompletedSale) return;
+      const itemsText = (lastCompletedSale.items || [])
+        .map(i => `• ${i.name} (x${i.qty}) - ${(i.price * i.qty).toFixed(2)} ${settings.currency}`)
+        .join('\n');
+
+      const text = `🧾 ${settings.name} - Fatura ${lastCompletedSale.invoiceNum}\nCliente: ${lastCompletedSale.client}\nTotal: ${lastCompletedSale.total.toFixed(2)} ${settings.currency}\n\nItens:\n${itemsText}`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `Fatura ${lastCompletedSale.invoiceNum}`, text });
+        } catch (e) {
+          console.log('Partilha cancelada');
+        }
+      } else {
+        navigator.clipboard.writeText(text);
+        showToast('Texto da fatura copiado!');
+      }
+    }
+
+    /* GESTÃO E EDIÇÃO DE PRODUTOS */
+    function openNewProductModal() {
+      editingProductId = null;
+      currentTempPhoto = '';
+      document.getElementById('modal-product-title').innerText = 'Cadastrar Novo Produto';
+      document.getElementById('p-name').value = '';
+      document.getElementById('p-price').value = '';
+      document.getElementById('p-stock').value = '0';
+      document.getElementById('product-photo-preview').classList.add('hidden');
+      document.getElementById('modal-product').classList.remove('hidden');
+    }
+
+    function editProduct(id) {
+      const prod = products.find(p => p.id === id);
+      if (!prod) return;
+
+      editingProductId = id;
+      currentTempPhoto = prod.img || '';
+      document.getElementById('modal-product-title').innerText = 'Editar Produto';
+      document.getElementById('p-name').value = prod.name;
+      document.getElementById('p-price').value = prod.price;
+      document.getElementById('p-stock').value = prod.stock;
+
+      if (prod.img) {
+        document.getElementById('p-photo-img').src = prod.img;
+        document.getElementById('product-photo-preview').classList.remove('hidden');
+      } else {
+        document.getElementById('product-photo-preview').classList.add('hidden');
+      }
+
+      document.getElementById('modal-product').classList.remove('hidden');
+    }
+
+    function saveNewProduct() {
+      const name = document.getElementById('p-name').value.trim();
+      const price = parseFloat(document.getElementById('p-price').value);
+      const stock = parseInt(document.getElementById('p-stock').value) || 0;
+
+      if (!name || isNaN(price)) return showToast('Preencha os campos obrigatórios!', true);
+
+      if (editingProductId) {
+        const prod = products.find(p => p.id === editingProductId);
+        if (prod) {
+          prod.name = name;
+          prod.price = price;
+          prod.stock = stock;
+          if (currentTempPhoto) prod.img = currentTempPhoto;
+        }
+        showToast('Produto atualizado com sucesso!');
+      } else {
+        products.push({
+          id: Date.now(), name, price, stock,
+          img: currentTempPhoto || 'https://via.placeholder.com/150'
+        });
+        showToast('Produto cadastrado com sucesso!');
+      }
+
+      localStorage.setItem('fj_products', JSON.stringify(products));
+      closeModal('modal-product');
+      render();
+    }
+
+    function deleteProduct(id) {
+      productToDeleteId = id;
+      document.getElementById('modal-confirm-delete').classList.remove('hidden');
+    }
+
+    function confirmDeleteProduct() {
+      if (!productToDeleteId) return;
+
+      products = products.filter(p => p.id !== productToDeleteId);
+      cart = cart.filter(c => c.id !== productToDeleteId);
+      localStorage.setItem('fj_products', JSON.stringify(products));
+      
+      closeModal('modal-confirm-delete');
+      productToDeleteId = null;
+      showToast('Produto eliminado!');
+      render();
+    }
+
+    function liquidarDivida(clientName) {
+      sales.forEach(s => { if (s.client === clientName && s.payment === 'Fiado') s.settled = true; });
+      localStorage.setItem('fj_sales', JSON.stringify(sales));
+      showToast(`Dívida de ${clientName} liquidada com sucesso!`);
+      render();
+    }
+
+    /* EXPORTAÇÃO E BACKUP */
+    function exportSalesCSV() {
+      if (sales.length === 0) return showToast('Sem registo de vendas para exportar.', true);
+      let csv = 'Fatura,Data,Cliente,Contacto,Forma_Pagamento,Total_MT,Estado\n';
+      sales.forEach(s => {
+        csv += `"${s.invoiceNum}","${s.date}","${s.client}","${s.phone || ''}","${s.payment}",${s.total.toFixed(2)},"${s.settled ? 'Pago' : 'Pendente'}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Vendas_FaturaJa_${new Date().toISOString().slice(0,10)}.csv`;
+      link.click();
+    }
+
+    function exportBackup() {
+      const data = { settings, products, sales };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Backup_FaturaJa_${new Date().toISOString().slice(0,10)}.json`;
+      link.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.settings) settings = data.settings;
+          if (data.products) products = data.products;
+          if (data.sales) sales = data.sales;
+          localStorage.setItem('fj_settings', JSON.stringify(settings));
+          localStorage.setItem('fj_products', JSON.stringify(products));
+          localStorage.setItem('fj_sales', JSON.stringify(sales));
+          render();
+          showToast('Cópia de segurança restaurada!');
+        } catch (err) {
+          showToast('Ficheiro de backup inválido.', true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* GESTÃO DE CÂMARA */
+    function triggerPhotoUpload(target) {
+      photoUploadTarget = target;
+      document.getElementById('modal-picker').classList.remove('hidden');
+    }
+
+    function openGallery() { document.getElementById('input-gallery').click(); }
+    function openNativeCamera() { document.getElementById('input-camera').click(); }
+
+    async function startLiveCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("O acesso à câmara requer HTTPS. Use 'Câmera Nativa'.", true);
+        return;
+      }
+
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        const video = document.getElementById('camera-stream');
+        video.srcObject = videoStream;
+        video.onloadedmetadata = () => video.play();
+
+        video.classList.remove('hidden');
+        document.getElementById('camera-controls').classList.remove('hidden');
+        document.getElementById('picker-options').classList.add('hidden');
+      } catch (err) {
+        showToast("Não foi possível aceder à câmara.", true);
+      }
+    }
+
+    function takeSnapshot() {
+      const video = document.getElementById('camera-stream');
+      const canvas = document.getElementById('camera-canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      processImageData(canvas.toDataURL('image/jpeg'));
+      closeCameraModal();
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => { processImageData(e.target.result); closeCameraModal(); };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function processImageData(base64Data) {
+      if (photoUploadTarget === 'logo') {
+        settings.logo = base64Data;
+        document.getElementById('cfg-logo-preview').src = base64Data;
+        localStorage.setItem('fj_settings', JSON.stringify(settings));
+      } else if (photoUploadTarget === 'product') {
+        currentTempPhoto = base64Data;
+        document.getElementById('p-photo-img').src = base64Data;
+        document.getElementById('product-photo-preview').classList.remove('hidden');
+      }
+    }
+
+    function closeCameraModal() {
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+      }
+      document.getElementById('camera-stream').classList.add('hidden');
+      document.getElementById('camera-controls').classList.add('hidden');
+      document.getElementById('picker-options').classList.remove('hidden');
+      closeModal('modal-picker');
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function saveSettings() {
+      settings.name = document.getElementById('cfg-name').value;
+      settings.nuit = document.getElementById('cfg-nuit').value;
+      settings.currency = document.getElementById('cfg-currency').value;
+      settings.mobile = document.getElementById('cfg-mobile').value;
+      settings.msg = document.getElementById('cfg-msg').value;
+      localStorage.setItem('fj_settings', JSON.stringify(settings));
+      showToast('Definições guardadas com sucesso!');
+      render();
+    }
+
+    function renderHistory() {
+      const query = (document.getElementById('history-search')?.value || '').toLowerCase();
+      const filteredSales = sales.filter(s => 
+        s.client.toLowerCase().includes(query) || 
+        (s.invoiceNum && s.invoiceNum.toLowerCase().includes(query))
+      );
+
+      document.getElementById('subtab-vendas-content').innerHTML = filteredSales.map(s => `
+        <div class="bg-white border border-gray-200 rounded-2xl p-3 flex justify-between items-center shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-teal-50 text-teal-700 rounded-xl flex items-center justify-center">
+              <i data-lucide="receipt" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <strong class="text-xs text-gray-900">${s.client} · ${s.payment}</strong><br>
+              <span class="text-[10px] text-gray-400">${s.invoiceNum} · ${s.date}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="viewSaleInvoice(${s.id})" class="bg-gray-100 hover:bg-gray-200 text-teal-800 p-2 rounded-lg text-xs flex items-center gap-1 font-semibold">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              Fatura
+            </button>
+            <strong class="text-xs text-teal-700">${s.total.toFixed(2)} ${settings.currency}</strong>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function render() {
+      document.getElementById('header-subtitle').innerText = settings.name;
+
+      renderPOSProducts();
+      renderCart();
+
+      // Produtos
+      document.getElementById('products-list-container').innerHTML = products.map((p) => `
+        <div class="bg-white border border-gray-200 rounded-2xl p-3 flex justify-between items-center shadow-sm">
+          <div class="flex items-center gap-3">
+            <img src="${p.img}" class="w-11 h-11 rounded-xl object-cover border">
+            <div>
+              <strong class="text-sm text-gray-900">${p.name}</strong><br>
+              <span class="text-xs text-gray-500">${p.price.toFixed(2)} ${settings.currency} · Stock: ${p.stock}</span>
+              ${p.stock <= 3 ? '<span class="ml-1 bg-red-100 text-red-700 text-[9px] px-1.5 py-0.5 rounded-full font-bold">Pouco Stock</span>' : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="editProduct(${p.id})" class="text-teal-600 hover:text-teal-800 p-2">
+              <i data-lucide="edit-3" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteProduct(${p.id})" class="text-red-500 hover:text-red-700 p-2">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // Métricas e Histórico
+      const totalFiado = sales.filter(s => s.payment === 'Fiado' && !s.settled).reduce((acc, s) => acc + s.total, 0);
+      document.getElementById('stat-count').innerText = sales.length;
+      document.getElementById('stat-fiado').innerText = `${totalFiado.toFixed(2)} ${settings.currency}`;
+
+      renderHistory();
+
+      // Clientes / Fiados
+      const clientMap = {};
+      sales.forEach(s => {
+        if (!clientMap[s.client]) clientMap[s.client] = { phone: s.phone, debt: 0 };
+        if (s.payment === 'Fiado' && !s.settled) clientMap[s.client].debt += s.total;
+      });
+
+      document.getElementById('subtab-clientes-content').innerHTML = Object.keys(clientMap).map(c => {
+        const debt = clientMap[c].debt;
+        return `
+          <div class="bg-white border border-gray-200 rounded-2xl p-3 flex justify-between items-center shadow-sm">
+            <div>
+              <strong class="text-xs text-gray-900">${c}</strong><br>
+              <span class="text-[11px] ${debt > 0 ? 'text-red-500 font-semibold' : 'text-gray-400'}">
+                ${debt > 0 ? `Dívida: ${debt.toFixed(2)} ${settings.currency}` : 'Sem pendências'}
+              </span>
+            </div>
+            ${debt > 0 ? `
+              <button onclick="liquidarDivida('${c}')" class="bg-teal-50 text-teal-700 font-semibold px-3 py-1.5 rounded-xl text-xs hover:bg-teal-100 transition">
+                Liquidar
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Configurações
+      document.getElementById('cfg-name').value = settings.name;
+      document.getElementById('cfg-nuit').value = settings.nuit || '';
+      document.getElementById('cfg-currency').value = settings.currency;
+      document.getElementById('cfg-mobile').value = settings.mobile;
+      document.getElementById('cfg-msg').value = settings.msg;
+      document.getElementById('cfg-logo-preview').src = settings.logo;
+
+      lucide.createIcons();
+    }
+
+    render();
+  </script>
+</body>
+</html>
