@@ -4,7 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>FaturaJá - Gestão e Venda Rápida</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0d9488">
+
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' }
+  </script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Biblioteca para converter HTML em Imagem -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -42,7 +50,7 @@
     }
   </style>
 </head>
-<body class="bg-gray-100 text-gray-800 flex justify-center min-h-screen">
+<body class="bg-gray-100 dark:bg-gray-950 text-gray-800 dark:text-gray-100 flex justify-center min-h-screen transition-colors">
 
   <!-- TOAST FLUTUANTE -->
   <div id="toast-custom" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-semibold max-w-[90%] transition-all border backdrop-blur-md toast-animate no-print">
@@ -50,16 +58,22 @@
     <span id="toast-text">Notificação</span>
   </div>
 
-  <div class="w-full max-w-md bg-white flex flex-col min-h-screen shadow-lg relative pb-20 no-print">
+  <div class="w-full max-w-md bg-white dark:bg-gray-900 flex flex-col min-h-screen shadow-lg relative pb-20 no-print transition-colors">
     <!-- Header -->
-    <header class="bg-teal-700 text-white p-4 flex justify-between items-center sticky top-0 z-20 shadow-sm">
+    <header class="bg-teal-700 dark:bg-teal-900 text-white p-4 flex justify-between items-center sticky top-0 z-20 shadow-sm transition-colors">
       <div>
         <h1 class="text-xl font-bold" id="header-title">Venda rápida</h1>
         <p class="text-xs text-teal-200" id="header-subtitle">R&S Services</p>
       </div>
-      <div class="flex items-center gap-1.5 bg-teal-800/60 px-3 py-1 rounded-full text-xs text-teal-100">
-        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin"></i>
-        <span>Sincronizado</span>
+      <div class="flex items-center gap-2">
+        <!-- Botão Dark Mode -->
+        <button onclick="toggleDarkMode()" id="dark-mode-btn" class="bg-teal-800/60 hover:bg-teal-800 p-2 rounded-full text-teal-100 transition" title="Alternar Tema Escuro">
+          <i data-lucide="moon" class="w-4 h-4" id="dark-icon"></i>
+        </button>
+        <div class="flex items-center gap-1.5 bg-teal-800/60 px-3 py-1 rounded-full text-xs text-teal-100">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+          <span>Online</span>
+        </div>
       </div>
     </header>
 
@@ -68,18 +82,18 @@
       
       <!-- TAB 1: VENDA RÁPIDA -->
       <section id="tab-venda" class="tab-content active space-y-4">
-        <div class="bg-white border border-gray-200 rounded-2xl p-3 shadow-sm space-y-2">
-          <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-3 shadow-sm space-y-2 transition-colors">
+          <div class="flex items-center gap-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2">
             <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
-            <input type="text" id="pos-search" oninput="renderPOSProducts()" placeholder="Buscar produto..." class="w-full bg-transparent text-xs focus:outline-none">
+            <input type="text" id="pos-search" oninput="renderPOSProducts()" placeholder="Buscar produto... (Atalho: F1)" class="w-full bg-transparent text-xs focus:outline-none dark:text-gray-200">
           </div>
           <div id="pos-product-chips" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none"></div>
         </div>
 
-        <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
-          <div class="flex justify-between items-center border-b pb-2">
-            <span class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-              <i data-lucide="shopping-bag" class="w-4 h-4 text-teal-700"></i>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-3 shadow-sm transition-colors">
+          <div class="flex justify-between items-center border-b dark:border-gray-700 pb-2">
+            <span class="text-xs font-bold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+              <i data-lucide="shopping-bag" class="w-4 h-4 text-teal-700 dark:text-teal-400"></i>
               Carrinho de Compras
             </span>
             <button onclick="clearCart()" class="text-[11px] text-red-500 hover:text-red-700 font-semibold">Limpar</button>
@@ -87,19 +101,19 @@
 
           <div id="cart-items-container" class="space-y-2 max-h-48 overflow-y-auto"></div>
 
-          <div class="pt-2 border-t border-gray-100">
-            <label class="block text-xs font-semibold text-gray-700 mb-2">Forma de Pagamento</label>
+          <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Forma de Pagamento</label>
             <div class="grid grid-cols-4 gap-1.5">
               <button id="pay-Dinheiro" onclick="setPayment('Dinheiro')" class="pay-btn active border rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-semibold bg-teal-700 text-white border-teal-700 transition">
                 <i data-lucide="banknote" class="w-4 h-4"></i><span>Dinheiro</span>
               </button>
-              <button id="pay-MPesa" onclick="setPayment('M-Pesa')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
+              <button id="pay-MPesa" onclick="setPayment('M-Pesa')" class="pay-btn border border-gray-200 dark:border-gray-700 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                 <i data-lucide="smartphone" class="w-4 h-4"></i><span>M-Pesa</span>
               </button>
-              <button id="pay-eMola" onclick="setPayment('e-Mola')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
+              <button id="pay-eMola" onclick="setPayment('e-Mola')" class="pay-btn border border-gray-200 dark:border-gray-700 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                 <i data-lucide="send" class="w-4 h-4"></i><span>e-Mola</span>
               </button>
-              <button id="pay-Fiado" onclick="setPayment('Fiado')" class="pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition">
+              <button id="pay-Fiado" onclick="setPayment('Fiado')" class="pay-btn border border-gray-200 dark:border-gray-700 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                 <i data-lucide="book-open" class="w-4 h-4"></i><span>Fiado</span>
               </button>
             </div>
@@ -107,12 +121,12 @@
 
           <div class="grid grid-cols-2 gap-3 pt-2">
             <div>
-              <label class="block text-[11px] font-semibold text-gray-700 mb-1">Cliente *</label>
-              <input type="text" id="pos-client" placeholder="Nome do Cliente" class="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50">
+              <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">Cliente *</label>
+              <input type="text" id="pos-client" placeholder="Nome do Cliente" class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-gray-700 mb-1">WhatsApp</label>
-              <input type="tel" id="pos-phone" placeholder="84... / 87..." class="w-full p-2.5 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50">
+              <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">WhatsApp</label>
+              <input type="tel" id="pos-phone" placeholder="84... / 87..." class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
             </div>
           </div>
         </div>
@@ -125,7 +139,7 @@
 
       <!-- TAB 2: PRODUTOS -->
       <section id="tab-produtos" class="tab-content space-y-3">
-        <button onclick="openNewProductModal()" class="w-full bg-teal-50 text-teal-700 font-bold py-3 rounded-2xl border-2 border-dashed border-teal-600 flex items-center justify-center gap-2 text-sm hover:bg-teal-100 transition">
+        <button onclick="openNewProductModal()" class="w-full bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-400 font-bold py-3 rounded-2xl border-2 border-dashed border-teal-600 flex items-center justify-center gap-2 text-sm hover:bg-teal-100 dark:hover:bg-teal-900/40 transition">
           <i data-lucide="plus-circle" class="w-4 h-4"></i><span>Novo Produto Express</span>
         </button>
         <div id="products-list-container" class="space-y-2"></div>
@@ -134,24 +148,24 @@
       <!-- TAB 3: HISTÓRICO -->
       <section id="tab-historico" class="tab-content space-y-4">
         <div class="grid grid-cols-2 gap-3">
-          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3">
-            <span class="text-xs text-gray-500 font-medium">Vendas Registadas</span>
-            <h3 class="text-xl font-bold text-gray-900 mt-1" id="stat-count">0</h3>
+          <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-3 transition-colors">
+            <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Vendas Registadas</span>
+            <h3 class="text-xl font-bold text-gray-900 dark:text-gray-100 mt-1" id="stat-count">0</h3>
           </div>
-          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3">
-            <span class="text-xs text-gray-500 font-medium">Fiado em Aberto</span>
-            <h3 class="text-xl font-bold text-red-600 mt-1" id="stat-fiado">0.00 MT</h3>
+          <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-3 transition-colors">
+            <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Fiado em Aberto</span>
+            <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mt-1" id="stat-fiado">0.00 MT</h3>
           </div>
         </div>
 
-        <div class="flex bg-gray-100 p-1 rounded-xl">
-          <button id="subtab-btn-vendas" onclick="switchSubtab('vendas')" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-gray-800 shadow-sm transition">Vendas</button>
-          <button id="subtab-btn-clientes" onclick="switchSubtab('clientes')" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition">Clientes / Fiados</button>
+        <div class="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl transition-colors">
+          <button id="subtab-btn-vendas" onclick="switchSubtab('vendas')" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 shadow-sm transition">Vendas</button>
+          <button id="subtab-btn-clientes" onclick="switchSubtab('clientes')" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition">Clientes / Fiados</button>
         </div>
 
-        <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
+        <div class="flex items-center gap-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 transition-colors">
           <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
-          <input type="text" id="history-search" oninput="renderHistory()" placeholder="Filtrar por cliente ou fatura..." class="w-full bg-transparent text-xs focus:outline-none">
+          <input type="text" id="history-search" oninput="renderHistory()" placeholder="Filtrar por cliente ou fatura..." class="w-full bg-transparent text-xs focus:outline-none dark:text-gray-200">
         </div>
 
         <div id="subtab-vendas-content" class="space-y-2"></div>
@@ -160,52 +174,52 @@
 
       <!-- TAB 4: AJUSTES -->
       <section id="tab-ajustes" class="tab-content space-y-4">
-        <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
-          <h3 class="text-xs font-bold text-teal-800 uppercase tracking-wider border-b pb-1">Perfil da Empresa</h3>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-3 shadow-sm transition-colors">
+          <h3 class="text-xs font-bold text-teal-800 dark:text-teal-400 uppercase tracking-wider border-b dark:border-gray-700 pb-1">Perfil da Empresa</h3>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Nome do Negócio</label>
-            <input type="text" id="cfg-name" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nome do Negócio</label>
+            <input type="text" id="cfg-name" class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">NUIT / Registo Fiscal</label>
-            <input type="text" id="cfg-nuit" placeholder="Ex: 123456789" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">NUIT / Registo Fiscal</label>
+            <input type="text" id="cfg-nuit" placeholder="Ex: 123456789" class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Logótipo</label>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Logótipo</label>
             <div class="flex items-center gap-3">
-              <img id="cfg-logo-preview" src="" class="w-12 h-12 rounded-full object-cover border">
-              <button onclick="triggerPhotoUpload('logo')" class="bg-teal-50 text-teal-700 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-teal-100 transition">Alterar Imagem</button>
+              <img id="cfg-logo-preview" src="" class="w-12 h-12 rounded-full object-cover border dark:border-gray-700">
+              <button onclick="triggerPhotoUpload('logo')" class="bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-400 text-xs font-semibold px-3 py-2 rounded-xl hover:bg-teal-100 transition">Alterar Imagem</button>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Moeda</label>
-              <input type="text" id="cfg-currency" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
+              <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Moeda</label>
+              <input type="text" id="cfg-currency" class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
             </div>
             <div class="col-span-2">
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Contacto Principal</label>
-              <input type="text" id="cfg-mobile" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50">
+              <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Contacto Principal</label>
+              <input type="text" id="cfg-mobile" class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Mensagem Base (WhatsApp)</label>
-            <textarea id="cfg-msg" rows="3" class="w-full p-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 focus:outline-none focus:border-teal-600"></textarea>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Mensagem Base (WhatsApp)</label>
+            <textarea id="cfg-msg" rows="3" class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200 focus:outline-none focus:border-teal-600"></textarea>
           </div>
           <button onclick="saveSettings()" class="w-full bg-teal-700 text-white font-bold py-3 rounded-xl text-sm shadow hover:bg-teal-800 transition">Guardar Definições</button>
         </div>
 
-        <div class="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm">
-          <h3 class="text-xs font-bold text-teal-800 uppercase tracking-wider border-b pb-1">Cópia de Segurança & Relatórios</h3>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-3 shadow-sm transition-colors">
+          <h3 class="text-xs font-bold text-teal-800 dark:text-teal-400 uppercase tracking-wider border-b dark:border-gray-700 pb-1">Cópia de Segurança & Relatórios</h3>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="exportSalesCSV()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold p-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <button onclick="exportSalesCSV()" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-semibold p-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="file-spreadsheet" class="w-4 h-4 text-green-600"></i>Exportar CSV
             </button>
-            <button onclick="exportBackup()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold p-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+            <button onclick="exportBackup()" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-semibold p-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
               <i data-lucide="download" class="w-4 h-4 text-teal-600"></i>Baixar Backup
             </button>
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Restaurar Cópia de Segurança (JSON)</label>
+            <label class="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">Restaurar Cópia de Segurança (JSON)</label>
             <input type="file" accept=".json" onchange="importBackup(event)" class="w-full text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
           </div>
         </div>
@@ -214,30 +228,30 @@
     </main>
 
     <!-- Navegação Inferior -->
-    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 flex justify-around items-center py-2 z-10 no-print">
-      <button onclick="switchTab('venda', 'Venda rápida', this)" class="nav-btn active flex flex-col items-center text-teal-700 font-bold text-xs">
+    <nav class="fixed bottom-0 w-full max-w-md bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 flex justify-around items-center py-2 z-10 no-print transition-colors">
+      <button onclick="switchTab('venda', 'Venda rápida', this)" class="nav-btn active flex flex-col items-center text-teal-700 dark:text-teal-400 font-bold text-xs">
         <i data-lucide="shopping-cart" class="w-5 h-5 mb-0.5"></i><span>Venda</span>
       </button>
-      <button onclick="switchTab('produtos', 'Gestão de Produtos', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
+      <button onclick="switchTab('produtos', 'Gestão de Produtos', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 dark:hover:text-teal-400 text-xs font-medium">
         <i data-lucide="package" class="w-5 h-5 mb-0.5"></i><span>Produtos</span>
       </button>
-      <button onclick="switchTab('historico', 'Histórico & Fiados', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
+      <button onclick="switchTab('historico', 'Histórico & Fiados', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 dark:hover:text-teal-400 text-xs font-medium">
         <i data-lucide="history" class="w-5 h-5 mb-0.5"></i><span>Histórico</span>
       </button>
-      <button onclick="switchTab('ajustes', 'Configurações', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 text-xs font-medium">
+      <button onclick="switchTab('ajustes', 'Configurações', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 dark:hover:text-teal-400 text-xs font-medium">
         <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i><span>Ajustes</span>
       </button>
     </nav>
 
     <!-- MODAL 1: Confirmação de Venda -->
     <div id="successModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
-      <div class="modal-animate bg-white w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl">
-        <div class="w-14 h-14 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center mx-auto mb-3">
+      <div class="modal-animate bg-white dark:bg-gray-800 w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl transition-colors">
+        <div class="w-14 h-14 bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-400 rounded-full flex items-center justify-center mx-auto mb-3">
           <i data-lucide="check" class="w-8 h-8 stroke-[3]"></i>
         </div>
-        <h3 class="text-lg font-bold text-gray-900">Venda Concluída!</h3>
-        <span class="block text-2xl font-extrabold text-teal-700 my-1" id="modalAmount">0.00 MT</span>
-        <p class="text-xs text-gray-500 mb-4" id="modalClientDetails">Transação registrada com sucesso.</p>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">Venda Concluída!</h3>
+        <span class="block text-2xl font-extrabold text-teal-700 dark:text-teal-400 my-1" id="modalAmount">0.00 MT</span>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4" id="modalClientDetails">Transação registrada com sucesso.</p>
 
         <div class="space-y-2">
           <button onclick="viewCurrentInvoice()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-sm">
@@ -248,22 +262,22 @@
             <button onclick="enviarReciboWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1 transition">
               <i data-lucide="send" class="w-3.5 h-3.5"></i>WhatsApp
             </button>
-            <button onclick="compartilharNativo()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1 transition">
+            <button onclick="compartilharNativo()" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1 transition">
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i>Partilhar
             </button>
           </div>
 
-          <button onclick="resetarVenda()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition">Nova Venda</button>
+          <button onclick="resetarVenda()" class="w-full bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold py-2.5 rounded-xl text-xs transition">Nova Venda</button>
         </div>
       </div>
     </div>
 
     <!-- MODAL 2: Visualização de Fatura -->
     <div id="modal-fatura" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 z-50 overflow-y-auto">
-      <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex justify-between items-center border-b pb-2">
-          <h3 class="font-bold text-sm text-gray-800 flex items-center gap-2">
-            <i data-lucide="file-text" class="w-4 h-4 text-teal-700"></i>Fatura / Recibo
+      <div class="bg-white dark:bg-gray-800 w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
+        <div class="flex justify-between items-center border-b dark:border-gray-700 pb-2">
+          <h3 class="font-bold text-sm text-gray-800 dark:text-gray-200 flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-teal-700 dark:text-teal-400"></i>Fatura / Recibo
           </h3>
           <button onclick="closeModal('modal-fatura')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
         </div>
@@ -323,7 +337,7 @@
           <button onclick="downloadReciboImagem()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
             <i data-lucide="image" class="w-4 h-4"></i>Salvar Imagem (PNG)
           </button>
-          <button onclick="printInvoice()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+          <button onclick="printInvoice()" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-semibold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
             <i data-lucide="printer" class="w-4 h-4"></i>Imprimir / PDF
           </button>
         </div>
@@ -332,31 +346,31 @@
 
     <!-- MODAL 3: Cadastrar / Editar Produto -->
     <div id="modal-product" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-end justify-center z-50 no-print">
-      <div class="modal-animate bg-white w-full max-w-md rounded-t-3xl p-5 space-y-3">
+      <div class="modal-animate bg-white dark:bg-gray-800 w-full max-w-md rounded-t-3xl p-5 space-y-3 transition-colors">
         <div class="flex justify-between items-center mb-1">
-          <h3 class="font-bold text-base text-gray-900" id="modal-product-title">Cadastrar Novo Produto</h3>
+          <h3 class="font-bold text-base text-gray-900 dark:text-gray-100" id="modal-product-title">Cadastrar Novo Produto</h3>
           <button onclick="closeModal('modal-product')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-700 mb-1">Nome do Produto</label>
-          <input type="text" id="p-name" class="w-full p-3 border border-gray-200 rounded-xl text-sm bg-gray-50">
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nome do Produto</label>
+          <input type="text" id="p-name" class="w-full p-3 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Preço Unitário</label>
-            <input type="number" id="p-price" class="w-full p-3 border border-gray-200 rounded-xl text-sm bg-gray-50">
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Preço Unitário</label>
+            <input type="number" id="p-price" class="w-full p-3 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Stock Inicial</label>
-            <input type="number" id="p-stock" value="0" class="w-full p-3 border border-gray-200 rounded-xl text-sm bg-gray-50">
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Stock Inicial</label>
+            <input type="number" id="p-stock" value="0" class="w-full p-3 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
           </div>
         </div>
         <div>
-          <button onclick="triggerPhotoUpload('product')" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+          <button onclick="triggerPhotoUpload('product')" class="w-full bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition">
             <i data-lucide="camera" class="w-4 h-4"></i>Adicionar Imagem
           </button>
           <div id="product-photo-preview" class="mt-2 text-center hidden">
-            <img id="p-photo-img" src="" class="h-20 rounded-xl mx-auto object-cover border">
+            <img id="p-photo-img" src="" class="h-20 rounded-xl mx-auto object-cover border dark:border-gray-700">
           </div>
         </div>
         <button onclick="saveNewProduct()" class="w-full bg-teal-700 text-white font-bold py-3.5 rounded-xl text-sm shadow hover:bg-teal-800 transition">Guardar Produto</button>
@@ -365,38 +379,38 @@
 
     <!-- MODAL 4: Seletor de Foto -->
     <div id="modal-picker" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
-      <div class="modal-animate bg-white w-full max-w-xs rounded-3xl p-5 text-center space-y-4">
-        <h3 class="font-bold text-sm text-gray-800">Capturar / Selecionar Imagem</h3>
+      <div class="modal-animate bg-white dark:bg-gray-800 w-full max-w-xs rounded-3xl p-5 text-center space-y-4 transition-colors">
+        <h3 class="font-bold text-sm text-gray-800 dark:text-gray-200">Capturar / Selecionar Imagem</h3>
         <video id="camera-stream" autoplay playsinline muted class="w-full h-48 bg-black rounded-2xl object-cover hidden"></video>
         <canvas id="camera-canvas" class="hidden"></canvas>
         <div id="camera-controls" class="hidden">
           <button onclick="takeSnapshot()" class="w-full bg-teal-700 text-white font-bold py-2.5 rounded-xl text-xs">📸 Tirar Foto Agora</button>
         </div>
         <div id="picker-options" class="grid grid-cols-1 gap-2">
-          <button onclick="startLiveCamera()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
+          <button onclick="startLiveCamera()" class="p-3 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 text-teal-800 dark:text-teal-300 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
             <i data-lucide="video" class="w-5 h-5"></i><span>Câmera no Navegador</span>
           </button>
-          <button onclick="openNativeCamera()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
+          <button onclick="openNativeCamera()" class="p-3 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 text-teal-800 dark:text-teal-300 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
             <i data-lucide="camera" class="w-5 h-5"></i><span>Câmera Nativa do Aparelho</span>
           </button>
-          <button onclick="openGallery()" class="p-3 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
+          <button onclick="openGallery()" class="p-3 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 text-teal-800 dark:text-teal-300 rounded-2xl flex items-center justify-center gap-2 text-xs font-semibold transition">
             <i data-lucide="image" class="w-5 h-5"></i><span>Abrir Galeria</span>
           </button>
         </div>
-        <button onclick="closeCameraModal()" class="w-full bg-gray-100 text-gray-600 font-semibold py-2 rounded-xl text-xs">Cancelar</button>
+        <button onclick="closeCameraModal()" class="w-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-semibold py-2 rounded-xl text-xs">Cancelar</button>
       </div>
     </div>
 
     <!-- MODAL 5: Confirmação de Eliminar Produto -->
     <div id="modal-confirm-delete" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
-      <div class="modal-animate bg-white w-full max-w-xs rounded-3xl p-5 text-center shadow-2xl space-y-3">
-        <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+      <div class="modal-animate bg-white dark:bg-gray-800 w-full max-w-xs rounded-3xl p-5 text-center shadow-2xl space-y-3 transition-colors">
+        <div class="w-12 h-12 bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 rounded-full flex items-center justify-center mx-auto">
           <i data-lucide="trash-2" class="w-6 h-6"></i>
         </div>
-        <h3 class="text-base font-bold text-gray-900">Eliminar Produto?</h3>
-        <p class="text-xs text-gray-500">Esta ação é irreversível. Tens a certeza de que desejas eliminar este item?</p>
+        <h3 class="text-base font-bold text-gray-900 dark:text-gray-100">Eliminar Produto?</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400">Esta ação é irreversível. Tens a certeza de que desejas eliminar este item?</p>
         <div class="grid grid-cols-2 gap-2 pt-2">
-          <button onclick="closeModal('modal-confirm-delete')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 rounded-xl text-xs transition">Cancelar</button>
+          <button onclick="closeModal('modal-confirm-delete')" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-semibold py-2.5 rounded-xl text-xs transition">Cancelar</button>
           <button onclick="confirmDeleteProduct()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs transition">Sim, Eliminar</button>
         </div>
       </div>
@@ -407,6 +421,9 @@
   </div>
 
   <script>
+    // Versão atual do aplicativo instalado
+    const APP_VERSION = "1.2.0";
+
     let settings = JSON.parse(localStorage.getItem('fj_settings')) || {
       name: 'R&S Services',
       nuit: '123456789',
@@ -433,6 +450,79 @@
     let productToDeleteId = null;
     let toastTimeout = null;
 
+    // Gestão de Dark Mode
+    let isDarkMode = localStorage.getItem('fj_dark') === 'true';
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    }
+
+    function toggleDarkMode() {
+      isDarkMode = !isDarkMode;
+      localStorage.setItem('fj_dark', isDarkMode);
+      if (isDarkMode) {
+        document.documentElement.classList.add('dark');
+        document.getElementById('dark-icon').setAttribute('data-lucide', 'sun');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('dark-icon').setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+    }
+
+    // Verificação Automática de Atualizações (via version.json)
+    async function verificarAtualizacaoSite() {
+      try {
+        const resposta = await fetch('version.json?t=' + new Date().getTime());
+        if (!resposta.ok) return;
+        const dados = await resposta.json();
+
+        if (dados.version && dados.version !== APP_VERSION) {
+          mostrarAvisoAtualizacao(dados.version, dados.mensagem);
+        }
+      } catch (erro) {
+        // Ignora erros caso esteja offline
+      }
+    }
+
+    function mostrarAvisoAtualizacao(novaVersao, changelog) {
+      const avisoDiv = document.createElement('div');
+      avisoDiv.className = "fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold max-w-[90%] border border-teal-700 animate-bounce no-print";
+      avisoDiv.innerHTML = `
+        <div>
+          <p class="font-bold">🚀 Nova versão (${novaVersao}) disponível!</p>
+          <p class="text-[10px] text-teal-200">${changelog || 'Melhorias aplicadas.'}</p>
+        </div>
+        <button onclick="window.location.reload(true)" class="bg-white text-teal-900 px-3 py-1.5 rounded-xl font-bold hover:bg-teal-100 transition shadow">Atualizar</button>
+      `;
+      document.body.appendChild(avisoDiv);
+    }
+
+    window.addEventListener('load', () => {
+      verificarAtualizacaoSite();
+    });
+
+    // Atalhos de Teclado Globais
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F1') {
+        e.preventDefault();
+        document.querySelector('nav button:nth-child(1)').click();
+        document.getElementById('pos-search').focus();
+      } else if (e.key === 'Enter') {
+        const activeTab = document.getElementById('tab-venda');
+        if (activeTab.classList.contains('active')) {
+          if (document.activeElement.id === 'pos-search') {
+            const query = document.getElementById('pos-search').value.toLowerCase();
+            const found = products.find(p => p.name.toLowerCase().includes(query));
+            if (found) {
+              addToCart(found.id);
+              document.getElementById('pos-search').value = '';
+              renderPOSProducts();
+            }
+          }
+        }
+      }
+    });
+
     function showToast(message, isWarning = false) {
       const toast = document.getElementById('toast-custom');
       const toastText = document.getElementById('toast-text');
@@ -458,21 +548,21 @@
     function switchTab(tabId, title, btn) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(el => {
-        el.classList.remove('text-teal-700', 'font-bold');
+        el.classList.remove('text-teal-700', 'dark:text-teal-400', 'font-bold');
         el.classList.add('text-gray-400', 'font-medium');
       });
 
       document.getElementById('tab-' + tabId).classList.add('active');
       btn.classList.remove('text-gray-400', 'font-medium');
-      btn.classList.add('text-teal-700', 'font-bold');
+      btn.classList.add('text-teal-700', 'dark:text-teal-400', 'font-bold');
       document.getElementById('header-title').innerText = title;
       render();
     }
 
     function switchSubtab(type) {
       const isVendas = type === 'vendas';
-      document.getElementById('subtab-btn-vendas').className = isVendas ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-gray-800 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition';
-      document.getElementById('subtab-btn-clientes').className = !isVendas ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-gray-800 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition';
+      document.getElementById('subtab-btn-vendas').className = isVendas ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition';
+      document.getElementById('subtab-btn-clientes').className = !isVendas ? 'flex-1 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 shadow-sm transition' : 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition';
       
       document.getElementById('subtab-vendas-content').classList.toggle('hidden', !isVendas);
       document.getElementById('subtab-clientes-content').classList.toggle('hidden', isVendas);
@@ -531,13 +621,13 @@
       }
 
       container.innerHTML = filtered.map(p => `
-        <button onclick="addToCart(${p.id})" class="flex items-center gap-2 bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-xl px-3 py-1.5 flex-shrink-0 transition relative">
+        <button onclick="addToCart(${p.id})" class="flex items-center gap-2 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60 rounded-xl px-3 py-1.5 flex-shrink-0 transition relative">
           <img src="${p.img || 'https://via.placeholder.com/40'}" class="w-6 h-6 rounded-lg object-cover">
           <div class="text-left">
-            <p class="text-xs font-bold text-gray-800 leading-tight">${p.name}</p>
-            <p class="text-[10px] text-teal-700 font-semibold">${p.price.toFixed(2)} ${settings.currency} ${p.stock <= 3 ? '<span class="text-red-500 font-normal">(Stock: ' + p.stock + ')</span>' : ''}</p>
+            <p class="text-xs font-bold text-gray-800 dark:text-gray-200 leading-tight">${p.name}</p>
+            <p class="text-[10px] text-teal-700 dark:text-teal-400 font-semibold">${p.price.toFixed(2)} ${settings.currency} ${p.stock <= 3 ? '<span class="text-red-500 font-normal">(Stock: ' + p.stock + ')</span>' : ''}</p>
           </div>
-          <i data-lucide="plus" class="w-3.5 h-3.5 text-teal-700 ml-1"></i>
+          <i data-lucide="plus" class="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 ml-1"></i>
         </button>
       `).join('');
 
@@ -565,20 +655,20 @@
         const itemTotal = item.price * item.qty;
         total += itemTotal;
         return `
-          <div class="flex items-center justify-between bg-gray-50 p-2 rounded-xl border border-gray-100">
+          <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2 rounded-xl border border-gray-100 dark:border-gray-700 transition-colors">
             <div class="flex items-center gap-2">
               <img src="${item.img}" class="w-9 h-9 rounded-lg object-cover">
               <div>
-                <p class="text-xs font-bold text-gray-900">${item.name}</p>
-                <p class="text-[10px] text-gray-500">${item.price.toFixed(2)} ${settings.currency} x ${item.qty}</p>
+                <p class="text-xs font-bold text-gray-900 dark:text-gray-100">${item.name}</p>
+                <p class="text-[10px] text-gray-500 dark:text-gray-400">${item.price.toFixed(2)} ${settings.currency} x ${item.qty}</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <span class="text-xs font-extrabold text-teal-700 mr-1">${itemTotal.toFixed(2)}</span>
-              <div class="flex items-center gap-1 bg-white border rounded-lg p-0.5">
-                <button onclick="updateCartQty(${item.id}, -1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 hover:bg-gray-100 rounded">-</button>
-                <span class="text-xs font-bold w-4 text-center">${item.qty}</span>
-                <button onclick="updateCartQty(${item.id}, 1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 hover:bg-gray-100 rounded">+</button>
+              <span class="text-xs font-extrabold text-teal-700 dark:text-teal-400 mr-1">${itemTotal.toFixed(2)}</span>
+              <div class="flex items-center gap-1 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg p-0.5">
+                <button onclick="updateCartQty(${item.id}, -1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded">-</button>
+                <span class="text-xs font-bold w-4 text-center dark:text-gray-200">${item.qty}</span>
+                <button onclick="updateCartQty(${item.id}, 1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded">+</button>
               </div>
             </div>
           </div>
@@ -592,7 +682,7 @@
     function setPayment(method) {
       selectedPayment = method;
       document.querySelectorAll('.pay-btn').forEach(btn => {
-        btn.className = 'pay-btn border border-gray-200 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition';
+        btn.className = 'pay-btn border border-gray-200 dark:border-gray-700 rounded-xl p-2 text-center flex flex-col items-center gap-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition';
       });
       const activeBtn = document.getElementById('pay-' + method.replace(/[^a-zA-Z0-9]/g, ''));
       if (activeBtn) {
@@ -688,7 +778,6 @@
       window.print();
     }
 
-    /* FUNÇÃO PARA SALVAR O RECIBO COMO IMAGEM PNG */
     function downloadReciboImagem() {
       const element = document.getElementById('fatura-print-area');
       showToast('A gerar imagem do recibo...');
@@ -966,21 +1055,21 @@
       );
 
       document.getElementById('subtab-vendas-content').innerHTML = filteredSales.map(s => `
-        <div class="bg-white border border-gray-200 rounded-2xl p-3 flex justify-between items-center shadow-sm">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-3 flex justify-between items-center shadow-sm transition-colors">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-teal-50 text-teal-700 rounded-xl flex items-center justify-center">
+            <div class="w-9 h-9 bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 rounded-xl flex items-center justify-center">
               <i data-lucide="receipt" class="w-4 h-4"></i>
             </div>
             <div>
-              <strong class="text-xs text-gray-900">${s.client} · ${s.payment}</strong><br>
+              <strong class="text-xs text-gray-900 dark:text-gray-100">${s.client} · ${s.payment}</strong><br>
               <span class="text-[10px] text-gray-400">${s.invoiceNum} · ${s.date}</span>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="viewSaleInvoice(${s.id})" class="bg-gray-100 hover:bg-gray-200 text-teal-800 p-2 rounded-lg text-xs flex items-center gap-1 font-semibold">
+            <button onclick="viewSaleInvoice(${s.id})" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-teal-800 dark:text-teal-300 p-2 rounded-lg text-xs flex items-center gap-1 font-semibold">
               <i data-lucide="file-text" class="w-3.5 h-3.5"></i>Fatura
             </button>
-            <strong class="text-xs text-teal-700">${s.total.toFixed(2)} ${settings.currency}</strong>
+            <strong class="text-xs text-teal-700 dark:text-teal-400">${s.total.toFixed(2)} ${settings.currency}</strong>
           </div>
         </div>
       `).join('');
@@ -994,17 +1083,17 @@
       renderCart();
 
       document.getElementById('products-list-container').innerHTML = products.map((p) => `
-        <div class="bg-white border border-gray-200 rounded-2xl p-3 flex justify-between items-center shadow-sm">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-3 flex justify-between items-center shadow-sm transition-colors">
           <div class="flex items-center gap-3">
-            <img src="${p.img}" class="w-11 h-11 rounded-xl object-cover border">
+            <img src="${p.img}" class="w-11 h-11 rounded-xl object-cover border dark:border-gray-700">
             <div>
-              <strong class="text-sm text-gray-900">${p.name}</strong><br>
-              <span class="text-xs text-gray-500">${p.price.toFixed(2)} ${settings.currency} · Stock: ${p.stock}</span>
-              ${p.stock <= 3 ? '<span class="ml-1 bg-red-100 text-red-700 text-[9px] px-1.5 py-0.5 rounded-full font-bold">Pouco Stock</span>' : ''}
+              <strong class="text-sm text-gray-900 dark:text-gray-100">${p.name}</strong><br>
+              <span class="text-xs text-gray-500 dark:text-gray-400">${p.price.toFixed(2)} ${settings.currency} · Stock: ${p.stock}</span>
+              ${p.stock <= 3 ? '<span class="ml-1 bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-400 text-[9px] px-1.5 py-0.5 rounded-full font-bold">Pouco Stock</span>' : ''}
             </div>
           </div>
           <div class="flex items-center gap-1">
-            <button onclick="editProduct(${p.id})" class="text-teal-600 hover:text-teal-800 p-2"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+            <button onclick="editProduct(${p.id})" class="text-teal-600 dark:text-teal-400 hover:text-teal-800 p-2"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
             <button onclick="deleteProduct(${p.id})" class="text-red-500 hover:text-red-700 p-2"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
           </div>
         </div>
@@ -1025,15 +1114,15 @@
       document.getElementById('subtab-clientes-content').innerHTML = Object.keys(clientMap).map(c => {
         const debt = clientMap[c].debt;
         return `
-          <div class="bg-white border border-gray-200 rounded-2xl p-3 flex justify-between items-center shadow-sm">
+          <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-3 flex justify-between items-center shadow-sm transition-colors">
             <div>
-              <strong class="text-xs text-gray-900">${c}</strong><br>
-              <span class="text-[11px] ${debt > 0 ? 'text-red-500 font-semibold' : 'text-gray-400'}">
+              <strong class="text-xs text-gray-900 dark:text-gray-100">${c}</strong><br>
+              <span class="text-[11px] ${debt > 0 ? 'text-red-500 dark:text-red-400 font-semibold' : 'text-gray-400'}">
                 ${debt > 0 ? `Dívida: ${debt.toFixed(2)} ${settings.currency}` : 'Sem pendências'}
               </span>
             </div>
             ${debt > 0 ? `
-              <button onclick="liquidarDivida('${c}')" class="bg-teal-50 text-teal-700 font-semibold px-3 py-1.5 rounded-xl text-xs hover:bg-teal-100 transition">Liquidar</button>
+              <button onclick="liquidarDivida('${c}')" class="bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 font-semibold px-3 py-1.5 rounded-xl text-xs hover:bg-teal-100 dark:hover:bg-teal-900 transition">Liquidar</button>
             ` : ''}
           </div>
         `;
@@ -1045,6 +1134,12 @@
       document.getElementById('cfg-mobile').value = settings.mobile;
       document.getElementById('cfg-msg').value = settings.msg;
       document.getElementById('cfg-logo-preview').src = settings.logo;
+
+      if (isDarkMode) {
+        document.getElementById('dark-icon').setAttribute('data-lucide', 'sun');
+      } else {
+        document.getElementById('dark-icon').setAttribute('data-lucide', 'moon');
+      }
 
       lucide.createIcons();
     }
