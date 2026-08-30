@@ -14,8 +14,10 @@
     tailwind.config = { darkMode: 'class' }
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Biblioteca para converter HTML em Imagem -->
+  <!-- Bibliotecas para Imagem e Código de Barras -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
   <style>
     .modal-animate {
       animation: popUp 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -66,7 +68,6 @@
         <p class="text-xs text-teal-200" id="header-subtitle">R&S Services</p>
       </div>
       <div class="flex items-center gap-2">
-        <!-- Botão Dark Mode -->
         <button onclick="toggleDarkMode()" id="dark-mode-btn" class="bg-teal-800/60 hover:bg-teal-800 p-2 rounded-full text-teal-100 transition" title="Alternar Tema Escuro">
           <i data-lucide="moon" class="w-4 h-4" id="dark-icon"></i>
         </button>
@@ -86,6 +87,7 @@
           <div class="flex items-center gap-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2">
             <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
             <input type="text" id="pos-search" oninput="renderPOSProducts()" placeholder="Buscar produto... (Atalho: F1)" class="w-full bg-transparent text-xs focus:outline-none dark:text-gray-200">
+            <button onclick="openBarcodeScanner()" class="text-teal-700 dark:text-teal-400 hover:text-teal-800 p-1" title="Ler Código de Barras"><i data-lucide="scan" class="w-4 h-4"></i></button>
           </div>
           <div id="pos-product-chips" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none"></div>
         </div>
@@ -99,7 +101,13 @@
             <button onclick="clearCart()" class="text-[11px] text-red-500 hover:text-red-700 font-semibold">Limpar</button>
           </div>
 
-          <div id="cart-items-container" class="space-y-2 max-h-48 overflow-y-auto"></div>
+          <div id="cart-items-container" class="space-y-2 max-h-40 overflow-y-auto"></div>
+
+          <!-- NOVO: Campo de Desconto -->
+          <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2 rounded-xl border border-gray-200 dark:border-gray-700">
+            <span class="text-[11px] font-semibold text-gray-600 dark:text-gray-400">Desconto (MT):</span>
+            <input type="number" id="cart-discount" value="0" min="0" oninput="renderCart()" class="w-24 p-1 text-right text-xs border rounded-lg dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 focus:outline-none">
+          </div>
 
           <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
             <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Forma de Pagamento</label>
@@ -125,8 +133,8 @@
               <input type="text" id="pos-client" placeholder="Nome do Cliente" class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">WhatsApp</label>
-              <input type="tel" id="pos-phone" placeholder="84... / 87..." class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
+              <label class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">WhatsApp (+258)</label>
+              <input type="tel" id="pos-phone" placeholder="84/85/86/87..." maxlength="9" class="w-full p-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-xs focus:outline-none focus:border-teal-600 bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
             </div>
           </div>
         </div>
@@ -145,8 +153,29 @@
         <div id="products-list-container" class="space-y-2"></div>
       </section>
 
-      <!-- TAB 3: HISTÓRICO -->
+      <!-- TAB 3: HISTÓRICO & CAIXA -->
       <section id="tab-historico" class="tab-content space-y-4">
+        <!-- NOVO: Resumo de Caixa Diário -->
+        <div class="bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 rounded-2xl p-3 space-y-2 transition-colors">
+          <h4 class="text-xs font-bold text-teal-800 dark:text-teal-300 uppercase tracking-wide flex items-center gap-1.5">
+            <i data-lucide="vault" class="w-4 h-4"></i> Resumo de Caixa do Dia
+          </h4>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white dark:bg-gray-900 p-2 rounded-xl border border-teal-100 dark:border-teal-900">
+              <span class="text-[10px] text-gray-500">Dinheiro</span>
+              <p class="text-xs font-bold text-teal-700 dark:text-teal-400" id="caixa-dinheiro">0.00 MT</p>
+            </div>
+            <div class="bg-white dark:bg-gray-900 p-2 rounded-xl border border-teal-100 dark:border-teal-900">
+              <span class="text-[10px] text-gray-500">M-Pesa</span>
+              <p class="text-xs font-bold text-teal-700 dark:text-teal-400" id="caixa-mpesa">0.00 MT</p>
+            </div>
+            <div class="bg-white dark:bg-gray-900 p-2 rounded-xl border border-teal-100 dark:border-teal-900">
+              <span class="text-[10px] text-gray-500">e-Mola</span>
+              <p class="text-xs font-bold text-teal-700 dark:text-teal-400" id="caixa-emola">0.00 MT</p>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-3 transition-colors">
             <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Vendas Registadas</span>
@@ -235,13 +264,22 @@
       <button onclick="switchTab('produtos', 'Gestão de Produtos', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 dark:hover:text-teal-400 text-xs font-medium">
         <i data-lucide="package" class="w-5 h-5 mb-0.5"></i><span>Produtos</span>
       </button>
-      <button onclick="switchTab('historico', 'Histórico & Fiados', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 dark:hover:text-teal-400 text-xs font-medium">
+      <button onclick="switchTab('historico', 'Histórico & Caixa', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 dark:hover:text-teal-400 text-xs font-medium">
         <i data-lucide="history" class="w-5 h-5 mb-0.5"></i><span>Histórico</span>
       </button>
       <button onclick="switchTab('ajustes', 'Configurações', this)" class="nav-btn flex flex-col items-center text-gray-400 hover:text-teal-700 dark:hover:text-teal-400 text-xs font-medium">
         <i data-lucide="settings" class="w-5 h-5 mb-0.5"></i><span>Ajustes</span>
       </button>
     </nav>
+
+    <!-- MODAL: Scanner de Código de Barras -->
+    <div id="modal-barcode" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
+      <div class="modal-animate bg-white dark:bg-gray-800 w-full max-w-xs rounded-3xl p-4 text-center space-y-3">
+        <h3 class="font-bold text-sm text-gray-900 dark:text-gray-100">Leitor de Código de Barras</h3>
+        <div id="reader" class="w-full overflow-hidden rounded-2xl"></div>
+        <button onclick="closeBarcodeScanner()" class="w-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold py-2.5 rounded-xl text-xs">Fechar Leitor</button>
+      </div>
+    </div>
 
     <!-- MODAL 1: Confirmação de Venda -->
     <div id="successModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 no-print">
@@ -282,7 +320,6 @@
           <button onclick="closeModal('modal-fatura')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
         </div>
 
-        <!-- Área de Impressão e Conversão para Imagem -->
         <div id="fatura-print-area" class="text-xs text-gray-800 space-y-3 p-3 bg-white rounded-xl border border-gray-100">
           <div class="flex justify-between items-start border-b border-gray-200 pb-3">
             <div>
@@ -317,6 +354,10 @@
           </table>
 
           <div class="border-t border-gray-200 pt-2 space-y-1">
+            <div id="inv-discount-row" class="flex justify-between text-[11px] text-gray-500 hidden">
+              <span>Desconto Aplicado:</span>
+              <span id="inv-discount-amount">0.00 MT</span>
+            </div>
             <div class="flex justify-between text-xs font-bold text-gray-900">
               <span>Total Pago:</span>
               <span id="inv-total-amount" class="text-teal-700">0.00 MT</span>
@@ -354,6 +395,10 @@
         <div>
           <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nome do Produto</label>
           <input type="text" id="p-name" class="w-full p-3 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Código de Barras (Opcional)</label>
+          <input type="text" id="p-barcode" placeholder="Ex: 789102938475" class="w-full p-3 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-gray-50 dark:bg-gray-900 dark:text-gray-200">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -421,8 +466,7 @@
   </div>
 
   <script>
-    // Versão atual do aplicativo instalado
-    const APP_VERSION = "1.2.0";
+    const APP_VERSION = "1.3.0";
 
     let settings = JSON.parse(localStorage.getItem('fj_settings')) || {
       name: 'R&S Services',
@@ -434,8 +478,8 @@
     };
 
     let products = JSON.parse(localStorage.getItem('fj_products')) || [
-      { id: 1, name: 'Unhas Express', price: 128.00, stock: 5, img: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=300' },
-      { id: 2, name: 'Sapatos', price: 2400.00, stock: 15, img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300' }
+      { id: 1, name: 'Unhas Express', price: 128.00, stock: 5, barcode: '7891', img: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=300' },
+      { id: 2, name: 'Sapatos', price: 2400.00, stock: 0, barcode: '7892', img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300' }
     ];
 
     let sales = JSON.parse(localStorage.getItem('fj_sales')) || [];
@@ -449,12 +493,10 @@
     let editingProductId = null;
     let productToDeleteId = null;
     let toastTimeout = null;
+    let html5QrCode = null;
 
-    // Gestão de Dark Mode
     let isDarkMode = localStorage.getItem('fj_dark') === 'true';
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-    }
+    if (isDarkMode) document.documentElement.classList.add('dark');
 
     function toggleDarkMode() {
       isDarkMode = !isDarkMode;
@@ -468,60 +510,6 @@
       }
       lucide.createIcons();
     }
-
-    // Verificação Automática de Atualizações (via version.json)
-    async function verificarAtualizacaoSite() {
-      try {
-        const resposta = await fetch('version.json?t=' + new Date().getTime());
-        if (!resposta.ok) return;
-        const dados = await resposta.json();
-
-        if (dados.version && dados.version !== APP_VERSION) {
-          mostrarAvisoAtualizacao(dados.version, dados.mensagem);
-        }
-      } catch (erro) {
-        // Ignora erros caso esteja offline
-      }
-    }
-
-    function mostrarAvisoAtualizacao(novaVersao, changelog) {
-      const avisoDiv = document.createElement('div');
-      avisoDiv.className = "fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-teal-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold max-w-[90%] border border-teal-700 animate-bounce no-print";
-      avisoDiv.innerHTML = `
-        <div>
-          <p class="font-bold">🚀 Nova versão (${novaVersao}) disponível!</p>
-          <p class="text-[10px] text-teal-200">${changelog || 'Melhorias aplicadas.'}</p>
-        </div>
-        <button onclick="window.location.reload(true)" class="bg-white text-teal-900 px-3 py-1.5 rounded-xl font-bold hover:bg-teal-100 transition shadow">Atualizar</button>
-      `;
-      document.body.appendChild(avisoDiv);
-    }
-
-    window.addEventListener('load', () => {
-      verificarAtualizacaoSite();
-    });
-
-    // Atalhos de Teclado Globais
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'F1') {
-        e.preventDefault();
-        document.querySelector('nav button:nth-child(1)').click();
-        document.getElementById('pos-search').focus();
-      } else if (e.key === 'Enter') {
-        const activeTab = document.getElementById('tab-venda');
-        if (activeTab.classList.contains('active')) {
-          if (document.activeElement.id === 'pos-search') {
-            const query = document.getElementById('pos-search').value.toLowerCase();
-            const found = products.find(p => p.name.toLowerCase().includes(query));
-            if (found) {
-              addToCart(found.id);
-              document.getElementById('pos-search').value = '';
-              renderPOSProducts();
-            }
-          }
-        }
-      }
-    });
 
     function showToast(message, isWarning = false) {
       const toast = document.getElementById('toast-custom');
@@ -568,9 +556,45 @@
       document.getElementById('subtab-clientes-content').classList.toggle('hidden', isVendas);
     }
 
+    // Leitor de Código de Barras (Câmara)
+    function openBarcodeScanner() {
+      document.getElementById('modal-barcode').classList.remove('hidden');
+      html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 150 } },
+        (decodedText) => {
+          closeBarcodeScanner();
+          const prod = products.find(p => p.barcode === decodedText || p.name.toLowerCase().includes(decodedText.toLowerCase()));
+          if (prod) {
+            addToCart(prod.id);
+            showToast(`Produto encontrado: ${prod.name}`);
+          } else {
+            showToast(`Código ${decodedText} não associado a nenhum produto.`, true);
+          }
+        },
+        (errorMessage) => {}
+      ).catch(err => {
+        showToast("Erro ao iniciar câmara para leitura.", true);
+      });
+    }
+
+    function closeBarcodeScanner() {
+      if (html5QrCode) {
+        html5QrCode.stop().then(() => {
+          html5QrCode.clear();
+        }).catch(err => {});
+      }
+      document.getElementById('modal-barcode').classList.add('hidden');
+    }
+
     function addToCart(productId) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
+      if (prod.stock <= 0) {
+        showToast(`O produto <strong>${prod.name}</strong> está esgotado!`, true);
+        return;
+      }
 
       const itemInCart = cart.find(item => item.id === productId);
       if (itemInCart) {
@@ -580,11 +604,7 @@
           showToast(`Stock máximo atingido para <strong>${prod.name}</strong>!`, true);
         }
       } else {
-        if (prod.stock > 0) {
-          cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1, img: prod.img });
-        } else {
-          showToast(`O produto <strong>${prod.name}</strong> está sem stock!`, true);
-        }
+        cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1, img: prod.img });
       }
       renderCart();
     }
@@ -607,12 +627,13 @@
 
     function clearCart() {
       cart = [];
+      document.getElementById('cart-discount').value = 0;
       renderCart();
     }
 
     function renderPOSProducts() {
       const query = (document.getElementById('pos-search').value || '').toLowerCase();
-      const filtered = products.filter(p => p.name.toLowerCase().includes(query));
+      const filtered = products.filter(p => p.name.toLowerCase().includes(query) || (p.barcode && p.barcode.includes(query)));
 
       const container = document.getElementById('pos-product-chips');
       if (filtered.length === 0) {
@@ -620,29 +641,35 @@
         return;
       }
 
-      container.innerHTML = filtered.map(p => `
-        <button onclick="addToCart(${p.id})" class="flex items-center gap-2 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:hover:bg-teal-900/60 rounded-xl px-3 py-1.5 flex-shrink-0 transition relative">
-          <img src="${p.img || 'https://via.placeholder.com/40'}" class="w-6 h-6 rounded-lg object-cover">
-          <div class="text-left">
-            <p class="text-xs font-bold text-gray-800 dark:text-gray-200 leading-tight">${p.name}</p>
-            <p class="text-[10px] text-teal-700 dark:text-teal-400 font-semibold">${p.price.toFixed(2)} ${settings.currency} ${p.stock <= 3 ? '<span class="text-red-500 font-normal">(Stock: ' + p.stock + ')</span>' : ''}</p>
-          </div>
-          <i data-lucide="plus" class="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 ml-1"></i>
-        </button>
-      `).join('');
+      container.innerHTML = filtered.map(p => {
+        const isOut = p.stock <= 0;
+        return `
+          <button ${isOut ? 'disabled' : `onclick="addToCart(${p.id})"`} 
+            class="flex items-center gap-2 bg-teal-50 dark:bg-teal-950/40 border ${isOut ? 'border-red-300 opacity-60 cursor-not-allowed' : 'border-teal-200 dark:border-teal-800 hover:bg-teal-100'} rounded-xl px-3 py-1.5 flex-shrink-0 transition relative">
+            <img src="${p.img || 'https://via.placeholder.com/40'}" class="w-6 h-6 rounded-lg object-cover">
+            <div class="text-left">
+              <p class="text-xs font-bold text-gray-800 dark:text-gray-200 leading-tight">${p.name}</p>
+              <p class="text-[10px] ${isOut ? 'text-red-500 font-bold' : 'text-teal-700 dark:text-teal-400 font-semibold'}">
+                ${isOut ? 'Esgotado' : `${p.price.toFixed(2)} ${settings.currency}`}
+              </p>
+            </div>
+            ${!isOut ? '<i data-lucide="plus" class="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 ml-1"></i>' : ''}
+          </button>
+        `;
+      }).join('');
 
       lucide.createIcons();
     }
 
     function renderCart() {
       const container = document.getElementById('cart-items-container');
+      const discountInput = parseFloat(document.getElementById('cart-discount')?.value) || 0;
 
       if (cart.length === 0) {
         container.innerHTML = `
-          <div class="text-center py-6 text-gray-400">
+          <div class="text-center py-4 text-gray-400">
             <i data-lucide="shopping-cart" class="w-8 h-8 mx-auto mb-1 opacity-40"></i>
             <p class="text-xs">O carrinho está vazio.</p>
-            <p class="text-[10px]">Clique nos produtos acima para adicionar.</p>
           </div>
         `;
         document.getElementById('pos-btn-total').innerText = `0.00 ${settings.currency}`;
@@ -650,10 +677,10 @@
         return;
       }
 
-      let total = 0;
+      let subtotal = 0;
       container.innerHTML = cart.map(item => {
         const itemTotal = item.price * item.qty;
-        total += itemTotal;
+        subtotal += itemTotal;
         return `
           <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-900 p-2 rounded-xl border border-gray-100 dark:border-gray-700 transition-colors">
             <div class="flex items-center gap-2">
@@ -666,16 +693,17 @@
             <div class="flex items-center gap-2">
               <span class="text-xs font-extrabold text-teal-700 dark:text-teal-400 mr-1">${itemTotal.toFixed(2)}</span>
               <div class="flex items-center gap-1 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg p-0.5">
-                <button onclick="updateCartQty(${item.id}, -1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded">-</button>
+                <button onclick="updateCartQty(${item.id}, -1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 rounded">-</button>
                 <span class="text-xs font-bold w-4 text-center dark:text-gray-200">${item.qty}</span>
-                <button onclick="updateCartQty(${item.id}, 1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded">+</button>
+                <button onclick="updateCartQty(${item.id}, 1)" class="w-5 h-5 flex items-center justify-center font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 rounded">+</button>
               </div>
             </div>
           </div>
         `;
       }).join('');
 
-      document.getElementById('pos-btn-total').innerText = `${total.toFixed(2)} ${settings.currency}`;
+      let totalFinal = Math.max(0, subtotal - discountInput);
+      document.getElementById('pos-btn-total').innerText = `${totalFinal.toFixed(2)} ${settings.currency}`;
       lucide.createIcons();
     }
 
@@ -694,9 +722,22 @@
       if (cart.length === 0) return showToast('Adicione pelo menos um produto ao carrinho!', true);
 
       const client = document.getElementById('pos-client').value.trim() || 'Cliente Geral';
-      const phone = document.getElementById('pos-phone').value.trim();
+      let phone = document.getElementById('pos-phone').value.trim();
       
-      const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      // Validação de Telemóvel Moçambique (+258 84/85/86/87 com 9 dígitos)
+      if (phone) {
+        phone = phone.replace(/[^0-9]/g, '');
+        if (phone.startsWith('258')) phone = phone.slice(3);
+        const regexMoz = /^(84|85|86|87)\d{7}$/;
+        if (!regexMoz.test(phone)) {
+          showToast('Número de telemóvel inválido em Moçambique! Use 84, 85, 86 ou 87 (9 dígitos).', true);
+          return;
+        }
+      }
+
+      const discount = parseFloat(document.getElementById('cart-discount').value) || 0;
+      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      const total = Math.max(0, subtotal - discount);
       const invoiceNum = 'FT-' + String(sales.length + 1).padStart(4, '0');
 
       lastCompletedSale = {
@@ -706,6 +747,8 @@
         client,
         phone,
         payment: selectedPayment,
+        discount,
+        subtotal,
         total,
         date: new Date().toLocaleDateString('pt-PT') + ' ' + new Date().toLocaleTimeString('pt-PT', {hour: '2-digit', minute:'2-digit'}),
         settled: selectedPayment !== 'Fiado'
@@ -759,8 +802,7 @@
       document.getElementById('inv-date').innerText = sale.date;
       document.getElementById('inv-client-name').innerText = sale.client;
 
-      const itemsList = sale.items || [{ name: sale.product || 'Item', qty: sale.qty || 1, price: sale.unitPrice || sale.total, total: sale.total }];
-
+      const itemsList = sale.items || [];
       document.getElementById('inv-items-body').innerHTML = itemsList.map(item => `
         <tr>
           <td class="py-1 font-medium">${item.name}</td>
@@ -770,13 +812,19 @@
         </tr>
       `).join('');
 
+      const discountRow = document.getElementById('inv-discount-row');
+      if (sale.discount && sale.discount > 0) {
+        discountRow.classList.remove('hidden');
+        document.getElementById('inv-discount-amount').innerText = `-${sale.discount.toFixed(2)} ${settings.currency}`;
+      } else {
+        discountRow.classList.add('hidden');
+      }
+
       document.getElementById('inv-total-amount').innerText = `${sale.total.toFixed(2)} ${settings.currency}`;
       document.getElementById('inv-payment-method').innerText = sale.payment;
     }
 
-    function printInvoice() {
-      window.print();
-    }
+    function printInvoice() { window.print(); }
 
     function downloadReciboImagem() {
       const element = document.getElementById('fatura-print-area');
@@ -799,7 +847,7 @@
       const clientName = lastCompletedSale.client || 'Estimado(a) cliente';
       
       let phone = phoneInput.replace(/[^0-9]/g, '');
-      if (phone.length === 9 && !phone.startsWith('258')) phone = '258' + phone;
+      if (phone.length === 9) phone = '258' + phone;
 
       let msgBody = settings.msg.replace('[Nome]', clientName);
       const itemsText = (lastCompletedSale.items || [])
@@ -810,7 +858,8 @@
         `🧾 *${settings.name} - Recibo/Fatura*\n` +
         `Fatura Nº: *${lastCompletedSale.invoiceNum}*\n\n` +
         `${msgBody}\n\n` +
-        `📦 *Itens Comprados:*\n${itemsText}\n\n` +
+        `📦 *Itens:*\n${itemsText}\n\n` +
+        (lastCompletedSale.discount > 0 ? `🏷️ *Desconto:* ${lastCompletedSale.discount.toFixed(2)} ${settings.currency}\n` : '') +
         `💳 *Pagamento:* ${lastCompletedSale.payment}\n` +
         `💰 *Total:* ${lastCompletedSale.total.toFixed(2)} ${settings.currency}\n\n` +
         `Obrigado pela preferência!`
@@ -829,9 +878,7 @@
       const text = `🧾 ${settings.name} - Fatura ${lastCompletedSale.invoiceNum}\nCliente: ${lastCompletedSale.client}\nTotal: ${lastCompletedSale.total.toFixed(2)} ${settings.currency}\n\nItens:\n${itemsText}`;
 
       if (navigator.share) {
-        try {
-          await navigator.share({ title: `Fatura ${lastCompletedSale.invoiceNum}`, text });
-        } catch (e) {}
+        try { await navigator.share({ title: `Fatura ${lastCompletedSale.invoiceNum}`, text }); } catch (e) {}
       } else {
         navigator.clipboard.writeText(text);
         showToast('Texto da fatura copiado!');
@@ -843,6 +890,7 @@
       currentTempPhoto = '';
       document.getElementById('modal-product-title').innerText = 'Cadastrar Novo Produto';
       document.getElementById('p-name').value = '';
+      document.getElementById('p-barcode').value = '';
       document.getElementById('p-price').value = '';
       document.getElementById('p-stock').value = '0';
       document.getElementById('product-photo-preview').classList.add('hidden');
@@ -857,6 +905,7 @@
       currentTempPhoto = prod.img || '';
       document.getElementById('modal-product-title').innerText = 'Editar Produto';
       document.getElementById('p-name').value = prod.name;
+      document.getElementById('p-barcode').value = prod.barcode || '';
       document.getElementById('p-price').value = prod.price;
       document.getElementById('p-stock').value = prod.stock;
 
@@ -871,6 +920,7 @@
 
     function saveNewProduct() {
       const name = document.getElementById('p-name').value.trim();
+      const barcode = document.getElementById('p-barcode').value.trim();
       const price = parseFloat(document.getElementById('p-price').value);
       const stock = parseInt(document.getElementById('p-stock').value) || 0;
 
@@ -880,6 +930,7 @@
         const prod = products.find(p => p.id === editingProductId);
         if (prod) {
           prod.name = name;
+          prod.barcode = barcode;
           prod.price = price;
           prod.stock = stock;
           if (currentTempPhoto) prod.img = currentTempPhoto;
@@ -887,7 +938,7 @@
         showToast('Produto atualizado com sucesso!');
       } else {
         products.push({
-          id: Date.now(), name, price, stock,
+          id: Date.now(), name, barcode, price, stock,
           img: currentTempPhoto || 'https://via.placeholder.com/150'
         });
         showToast('Produto cadastrado com sucesso!');
@@ -923,9 +974,9 @@
 
     function exportSalesCSV() {
       if (sales.length === 0) return showToast('Sem registo de vendas para exportar.', true);
-      let csv = 'Fatura,Data,Cliente,Contacto,Forma_Pagamento,Total_MT,Estado\n';
+      let csv = 'Fatura,Data,Cliente,Contacto,Forma_Pagamento,Desconto,Total_MT,Estado\n';
       sales.forEach(s => {
-        csv += `"${s.invoiceNum}","${s.date}","${s.client}","${s.phone || ''}","${s.payment}",${s.total.toFixed(2)},"${s.settled ? 'Pago' : 'Pendente'}"\n`;
+        csv += `"${s.invoiceNum}","${s.date}","${s.client}","${s.phone || ''}","${s.payment}",${(s.discount||0).toFixed(2)},${s.total.toFixed(2)},"${s.settled ? 'Pago' : 'Pendente'}"\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
@@ -975,7 +1026,7 @@
 
     async function startLiveCamera() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast("O acesso à câmara requer HTTPS. Use 'Câmera Nativa'.", true);
+        showToast("O acesso à câmara requer HTTPS.", true);
         return;
       }
       try {
@@ -1082,6 +1133,17 @@
       renderPOSProducts();
       renderCart();
 
+      // Cálculo do Caixa do Dia
+      let totalDinheiro = 0, totalMpesa = 0, totalEmola = 0;
+      sales.forEach(s => {
+        if (s.payment === 'Dinheiro') totalDinheiro += s.total;
+        if (s.payment === 'M-Pesa') totalMpesa += s.total;
+        if (s.payment === 'e-Mola') totalEmola += s.total;
+      });
+      document.getElementById('caixa-dinheiro').innerText = `${totalDinheiro.toFixed(2)} ${settings.currency}`;
+      document.getElementById('caixa-mpesa').innerText = `${totalMpesa.toFixed(2)} ${settings.currency}`;
+      document.getElementById('caixa-emola').innerText = `${totalEmola.toFixed(2)} ${settings.currency}`;
+
       document.getElementById('products-list-container').innerHTML = products.map((p) => `
         <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-3 flex justify-between items-center shadow-sm transition-colors">
           <div class="flex items-center gap-3">
@@ -1089,7 +1151,8 @@
             <div>
               <strong class="text-sm text-gray-900 dark:text-gray-100">${p.name}</strong><br>
               <span class="text-xs text-gray-500 dark:text-gray-400">${p.price.toFixed(2)} ${settings.currency} · Stock: ${p.stock}</span>
-              ${p.stock <= 3 ? '<span class="ml-1 bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-400 text-[9px] px-1.5 py-0.5 rounded-full font-bold">Pouco Stock</span>' : ''}
+              ${p.stock <= 3 && p.stock > 0 ? '<span class="ml-1 bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-400 text-[9px] px-1.5 py-0.5 rounded-full font-bold">Pouco Stock</span>' : ''}
+              ${p.stock === 0 ? '<span class="ml-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-[9px] px-1.5 py-0.5 rounded-full font-bold">Esgotado</span>' : ''}
             </div>
           </div>
           <div class="flex items-center gap-1">
@@ -1122,7 +1185,7 @@
               </span>
             </div>
             ${debt > 0 ? `
-              <button onclick="liquidarDivida('${c}')" class="bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 font-semibold px-3 py-1.5 rounded-xl text-xs hover:bg-teal-100 dark:hover:bg-teal-900 transition">Liquidar</button>
+              <button onclick="liquidarDivida('${c}')" class="bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-400 font-semibold px-3 py-1.5 rounded-xl text-xs hover:bg-teal-100 transition">Liquidar</button>
             ` : ''}
           </div>
         `;
